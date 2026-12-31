@@ -94,24 +94,33 @@
   <div id="roomList" class="grid grid-cols-2 gap-1.5 text-[11px]"></div>
 </div>
 
-<!-- Bottom Subtle Hint Bar -->
-<div class="fixed bottom-3 left-3 right-3 z-20 flex items-center justify-between pointer-events-none">
-  <div id="statusToast" class="glass rounded-lg px-3 py-1.5 text-[11px] text-gray-200 pointer-events-auto">
-    Drag to orbit · Scroll to zoom · Click any door · Switch to <b>Walk (1.6 m)</b> to step inside · Press <b>Tab</b> for lights
+<!-- Bottom Hint Bar + Lossless Optical Zoom Tool -->
+<div class="fixed bottom-3 left-3 right-3 z-20 flex flex-wrap items-end justify-between gap-2 pointer-events-none">
+  <div id="statusToast" class="glass rounded-lg px-3 py-1.5 text-[11px] text-gray-200 pointer-events-auto hidden sm:block">
+    Drag to orbit · Scroll to zoom · Click any door · <b>Walk (1.6 m)</b> · <b>Tab</b> for lights · <b>+/−</b> lossless zoom
+  </div>
+  <div id="zoomTool" class="glass rounded-xl px-2.5 py-1.5 flex items-center gap-2 pointer-events-auto shadow-2xl ml-auto" title="Lossless 3D optical zoom (re-renders at full native resolution)">
+    <span class="text-[10px] uppercase tracking-wider text-sky-300 font-semibold hidden xs:inline">Lens</span>
+    <button id="btnZoomOut" type="button" class="w-6 h-6 rounded-md bg-slate-700 hover:bg-slate-600 text-white text-sm font-bold leading-none flex items-center justify-center transition" aria-label="Zoom out">−</button>
+    <input id="rngZoom" type="range" min="1.0" max="8.0" step="0.1" value="1.0" class="w-24 sm:w-28 accent-sky-400 cursor-pointer" aria-label="Lossless optical zoom slider" />
+    <button id="btnZoomIn" type="button" class="w-6 h-6 rounded-md bg-slate-700 hover:bg-slate-600 text-white text-sm font-bold leading-none flex items-center justify-center transition" aria-label="Zoom in">+</button>
+    <button id="btnZoomReset" type="button" class="min-w-[42px] px-1.5 py-0.5 rounded-md bg-sky-500/85 hover:bg-sky-400 text-white text-[11px] font-semibold tabular-nums transition" title="Click to reset zoom to 1.0x">1.0×</button>
+    <button id="btnHD" type="button" class="px-1.5 py-0.5 rounded-md bg-emerald-600/85 hover:bg-emerald-500 text-white text-[10px] font-semibold transition" title="Native high-DPI crispness">HD</button>
   </div>
 </div>
 
 <script>
 (function() {
   "use strict";
-  const HOUSE = {"envelope":{"width_x":21.56,"depth_y":17.84},"ceiling_height":3.0,"walls":[{"id":"WH01","orient":"H","start":[6.3,17.78],"end":[6.72,17.78],"thickness":0.12,"height":3.0},{"id":"WH02","orient":"H","start":[6.3,17.66],"end":[6.69,17.66],"thickness":0.1,"height":3.0},{"id":"WH03","orient":"H","start":[12.49,17.65],"end":[14.17,17.65],"thickness":0.37,"height":3.0},{"id":"WH04","orient":"H","start":[6.3,17.54],"end":[6.69,17.54],"thickness":0.14,"height":3.0},{"id":"WH05","orient":"H","start":[20.07,16.25],"end":[21.35,16.25],"thickness":0.37,"height":3.0},{"id":"WH19","orient":"H","start":[9.57,13.07],"end":[11.5,13.07],"thickness":0.17,"height":3.0},{"id":"WH20","orient":"H","start":[12.39,13.07],"end":[12.74,13.07],"thickness":0.17,"height":3.0},{"id":"WH21","orient":"H","start":[12.75,13.07],"end":[13.53,13.07],"thickness":0.17,"height":3.0},{"id":"WH22","orient":"H","start":[14.41,13.07],"end":[17.17,13.07],"thickness":0.17,"height":3.0},{"id":"WH23","orient":"H","start":[0.91,12.73],"end":[1.38,12.73],"thickness":0.37,"height":3.0},{"id":"WH24","orient":"H","start":[4.99,12.62],"end":[5.31,12.62],"thickness":0.16,"height":3.0},{"id":"WH25","orient":"H","start":[2.27,12.57],"end":[4.11,12.57],"thickness":0.27,"height":3.0},{"id":"WH26","orient":"H","start":[0.91,12.48],"end":[1.38,12.48],"thickness":0.1,"height":3.0},{"id":"WH31","orient":"H","start":[6.3,10.72],"end":[6.69,10.72],"thickness":0.24,"height":3.0},{"id":"WH33","orient":"H","start":[1.26,10.7],"end":[5.31,10.7],"thickness":0.27,"height":3.0},{"id":"WH38","orient":"H","start":[1.26,7.08],"end":[5.31,7.08],"thickness":0.27,"height":3.0},{"id":"WH39","orient":"H","start":[6.3,7.08],"end":[6.69,7.08],"thickness":0.27,"height":3.0},{"id":"WH44","orient":"H","start":[0.91,5.33],"end":[1.38,5.33],"thickness":0.05,"height":3.0},{"id":"WH45","orient":"H","start":[2.27,5.21],"end":[4.11,5.21],"thickness":0.27,"height":3.0},{"id":"WH46","orient":"H","start":[4.99,5.16],"end":[5.31,5.16],"thickness":0.17,"height":3.0},{"id":"WH47","orient":"H","start":[0.91,5.11],"end":[1.38,5.11],"thickness":0.37,"height":3.0},{"id":"WH49","orient":"H","start":[9.57,4.71],"end":[11.5,4.71],"thickness":0.17,"height":3.0},{"id":"WH50","orient":"H","start":[12.75,4.71],"end":[13.53,4.71],"thickness":0.17,"height":3.0},{"id":"WH51","orient":"H","start":[14.41,4.71],"end":[17.17,4.71],"thickness":0.17,"height":3.0},{"id":"WH52","orient":"H","start":[12.39,4.7],"end":[12.74,4.7],"thickness":0.14,"height":3.0},{"id":"WH56","orient":"H","start":[20.07,1.59],"end":[21.35,1.59],"thickness":0.37,"height":3.0},{"id":"WH58","orient":"H","start":[16.93,1.53],"end":[18.08,1.53],"thickness":0.49,"height":3.0},{"id":"WH60","orient":"H","start":[16.93,1.23],"end":[17.3,1.23],"thickness":0.09,"height":3.0},{"id":"WH63","orient":"H","start":[16.93,0.96],"end":[17.3,0.96],"thickness":0.37,"height":3.0},{"id":"WH65","orient":"H","start":[16.93,0.7],"end":[17.3,0.7],"thickness":0.12,"height":3.0},{"id":"WH66","orient":"H","start":[6.3,0.3],"end":[6.69,0.3],"thickness":0.13,"height":3.0},{"id":"WH67","orient":"H","start":[12.49,0.18],"end":[14.17,0.18],"thickness":0.37,"height":3.0},{"id":"WH68","orient":"H","start":[6.3,0.17],"end":[6.69,0.17],"thickness":0.11,"height":3.0},{"id":"WH69","orient":"H","start":[6.3,0.05],"end":[6.72,0.05],"thickness":0.12,"height":3.0},{"id":"WV70","orient":"V","start":[0.14,6.94],"end":[0.14,7.75],"thickness":0.27,"height":3.0},{"id":"WV71","orient":"V","start":[0.14,8.73],"end":[0.14,9.05],"thickness":0.27,"height":3.0},{"id":"WV72","orient":"V","start":[0.14,10.04],"end":[0.14,10.84],"thickness":0.27,"height":3.0},{"id":"WV75","orient":"V","start":[1.48,-0.01],"end":[1.48,0.37],"thickness":0.12,"height":3.0},{"id":"WV76","orient":"V","start":[1.48,17.47],"end":[1.48,17.84],"thickness":0.12,"height":3.0},{"id":"WV77","orient":"V","start":[2.51,5.08],"end":[2.51,5.81],"thickness":0.27,"height":3.0},{"id":"WV78","orient":"V","start":[2.51,6.38],"end":[2.51,7.22],"thickness":0.27,"height":3.0},{"id":"WV79","orient":"V","start":[2.51,10.57],"end":[2.51,11.39],"thickness":0.27,"height":3.0},{"id":"WV80","orient":"V","start":[2.51,11.98],"end":[2.51,12.7],"thickness":0.27,"height":3.0},{"id":"WV81","orient":"V","start":[3.91,6.14],"end":[3.91,7.22],"thickness":0.27,"height":3.0},{"id":"WV82","orient":"V","start":[3.91,10.57],"end":[3.91,11.65],"thickness":0.27,"height":3.0},{"id":"WV83","orient":"V","start":[4.31,-0.01],"end":[4.31,0.37],"thickness":0.21,"height":3.0},{"id":"WV84","orient":"V","start":[4.31,17.47],"end":[4.31,17.84],"thickness":0.21,"height":3.0},{"id":"WV85","orient":"V","start":[4.49,-0.01],"end":[4.49,0.37],"thickness":0.12,"height":3.0},{"id":"WV86","orient":"V","start":[4.49,17.47],"end":[4.49,17.84],"thickness":0.12,"height":3.0},{"id":"WV87","orient":"V","start":[4.74,-0.01],"end":[4.74,0.37],"thickness":0.37,"height":3.0},{"id":"WV88","orient":"V","start":[4.74,17.47],"end":[4.74,17.84],"thickness":0.37,"height":3.0},{"id":"WV89","orient":"V","start":[5.0,-0.01],"end":[5.0,0.37],"thickness":0.12,"height":3.0},{"id":"WV90","orient":"V","start":[5.0,17.47],"end":[5.0,17.84],"thickness":0.12,"height":3.0},{"id":"WV91","orient":"V","start":[5.18,6.34],"end":[5.18,7.47],"thickness":0.27,"height":3.0},{"id":"WV92","orient":"V","start":[5.18,8.55],"end":[5.18,9.23],"thickness":0.27,"height":3.0},{"id":"WV93","orient":"V","start":[5.18,10.32],"end":[5.18,11.45],"thickness":0.27,"height":3.0},{"id":"WV94","orient":"V","start":[6.38,-0.01],"end":[6.38,0.37],"thickness":0.16,"height":3.0},{"id":"WV95","orient":"V","start":[6.38,17.47],"end":[6.38,17.84],"thickness":0.16,"height":3.0},{"id":"WV96","orient":"V","start":[6.53,-0.01],"end":[6.53,0.37],"thickness":0.11,"height":3.0},{"id":"WV97","orient":"V","start":[6.64,-0.01],"end":[6.64,0.37],"thickness":0.1,"height":3.0},{"id":"WV98","orient":"V","start":[6.72,1.6],"end":[6.72,1.98],"thickness":0.26,"height":3.0},{"id":"WV99","orient":"V","start":[6.72,15.81],"end":[6.72,16.19],"thickness":0.26,"height":3.0},{"id":"WV101","orient":"V","start":[12.56,-0.01],"end":[12.56,0.37],"thickness":0.14,"height":3.0},{"id":"WV102","orient":"V","start":[12.69,-0.01],"end":[12.69,0.37],"thickness":0.1,"height":3.0},{"id":"WV103","orient":"V","start":[12.77,-0.01],"end":[12.77,0.37],"thickness":0.05,"height":3.0},{"id":"WV104","orient":"V","start":[12.77,17.47],"end":[12.77,17.84],"thickness":0.05,"height":3.0},{"id":"WV105","orient":"V","start":[12.99,-0.01],"end":[12.99,0.37],"thickness":0.37,"height":3.0},{"id":"WV106","orient":"V","start":[12.99,17.47],"end":[12.99,17.84],"thickness":0.37,"height":3.0},{"id":"WV107","orient":"V","start":[13.33,0.18],"end":[13.33,4.71],"thickness":0.17,"height":3.0},{"id":"WV108","orient":"V","start":[13.33,13.07],"end":[13.33,17.65],"thickness":0.17,"height":3.0},{"id":"WV109","orient":"V","start":[13.76,-0.01],"end":[13.76,0.37],"thickness":0.12,"height":3.0},{"id":"WV110","orient":"V","start":[13.76,17.47],"end":[13.76,17.84],"thickness":0.12,"height":3.0},{"id":"WV112","orient":"V","start":[14.0,-0.01],"end":[14.0,0.37],"thickness":0.35,"height":3.0},{"id":"WV113","orient":"V","start":[14.0,17.47],"end":[14.0,17.84],"thickness":0.35,"height":3.0},{"id":"WV125","orient":"V","start":[20.21,1.4],"end":[20.21,1.77],"thickness":0.28,"height":3.0},{"id":"WV-FIX-CUISAL-N","orient":"V","start":[5.28,12.57],"end":[5.28,17.65],"thickness":0.34,"height":3.0},{"id":"WV-FIX-CUISAL-S","orient":"V","start":[5.28,0.18],"end":[5.28,5.21],"thickness":0.34,"height":3.0},{"id":"WV-FIX-SALCH1-N","orient":"V","start":[9.56,13.07],"end":[9.56,17.65],"thickness":0.34,"height":3.0},{"id":"WV-FIX-SALCH1-S","orient":"V","start":[9.56,0.18],"end":[9.56,4.71],"thickness":0.34,"height":3.0},{"id":"WV-FIX-CH2SUI-N","orient":"V","start":[17.01,13.7],"end":[17.01,17.65],"thickness":0.27,"height":3.0},{"id":"WV-FIX-CH2SUI-S","orient":"V","start":[17.01,0.18],"end":[17.01,4.1],"thickness":0.27,"height":3.0},{"id":"WH-FIX-TERR-N-L","orient":"H","start":[17.01,16.25],"end":[18.0,16.25],"thickness":0.3,"height":3.0},{"id":"WH-FIX-TERR-N-R","orient":"H","start":[19.6,16.25],"end":[21.12,16.25],"thickness":0.3,"height":3.0},{"id":"WH-FIX-TERR-S-L","orient":"H","start":[17.01,1.59],"end":[18.0,1.59],"thickness":0.3,"height":3.0},{"id":"WH-FIX-TERR-S-R","orient":"H","start":[19.6,1.59],"end":[21.12,1.59],"thickness":0.3,"height":3.0},{"id":"EW-PARTY-MAIN","orient":"H","start":[5.04,8.9],"end":[17.5,8.9],"thickness":0.27,"height":3.0},{"id":"EW-DRES-W-N","orient":"V","start":[11.31,8.9],"end":[11.31,11.72],"thickness":0.17,"height":3.0},{"id":"EW-DRES-N-L","orient":"H","start":[11.31,11.72],"end":[12.05,11.72],"thickness":0.17,"height":3.0},{"id":"EW-DRES-N-R","orient":"H","start":[13.15,11.72],"end":[13.91,11.72],"thickness":0.17,"height":3.0},{"id":"EW-DRES-SDB-N","orient":"V","start":[13.91,8.9],"end":[13.91,11.72],"thickness":0.17,"height":3.0},{"id":"EW-SDB-N-L","orient":"H","start":[13.91,11.72],"end":[14.95,11.72],"thickness":0.17,"height":3.0},{"id":"EW-SDB-N-R","orient":"H","start":[15.75,11.72],"end":[15.95,11.72],"thickness":0.17,"height":3.0},{"id":"EW-SDB-E-N","orient":"V","start":[15.95,8.9],"end":[15.95,11.72],"thickness":0.17,"height":3.0},{"id":"EW-DRES-W-S","orient":"V","start":[11.31,6.08],"end":[11.31,8.9],"thickness":0.17,"height":3.0},{"id":"EW-DRES-S-L","orient":"H","start":[11.31,6.08],"end":[12.05,6.08],"thickness":0.17,"height":3.0},{"id":"EW-DRES-S-R","orient":"H","start":[13.15,6.08],"end":[13.91,6.08],"thickness":0.17,"height":3.0},{"id":"EW-DRES-SDB-S","orient":"V","start":[13.91,6.08],"end":[13.91,8.9],"thickness":0.17,"height":3.0},{"id":"EW-SDB-S-L","orient":"H","start":[13.91,6.08],"end":[14.95,6.08],"thickness":0.17,"height":3.0},{"id":"EW-SDB-S-R","orient":"H","start":[15.75,6.08],"end":[15.95,6.08],"thickness":0.17,"height":3.0},{"id":"EW-SDB-E-S","orient":"V","start":[15.95,6.08],"end":[15.95,8.9],"thickness":0.17,"height":3.0},{"id":"EW-SHAFT-N-T","orient":"H","start":[15.95,10.05],"end":[18.65,10.05],"thickness":0.17,"height":3.0},{"id":"EW-SSDB-N-TOP-L","orient":"H","start":[15.95,11.72],"end":[16.18,11.72],"thickness":0.17,"height":3.0},{"id":"EW-SSDB-N-TOP-R","orient":"H","start":[16.98,11.72],"end":[18.65,11.72],"thickness":0.17,"height":3.0},{"id":"EW-COUR-N-W","orient":"H","start":[18.65,11.15],"end":[21.12,11.15],"thickness":0.25,"height":3.0},{"id":"EW-SHAFT-S-B","orient":"H","start":[15.95,7.75],"end":[18.65,7.75],"thickness":0.17,"height":3.0},{"id":"EW-SSDB-S-BOT-L","orient":"H","start":[15.95,6.08],"end":[16.18,6.08],"thickness":0.17,"height":3.0},{"id":"EW-SSDB-S-BOT-R","orient":"H","start":[16.98,6.08],"end":[18.65,6.08],"thickness":0.17,"height":3.0},{"id":"EW-COUR-S-W","orient":"H","start":[18.65,6.65],"end":[21.12,6.65],"thickness":0.25,"height":3.0},{"id":"EW-SUI-N-FRAME","orient":"V","start":[17.01,12.6],"end":[17.01,13.75],"thickness":0.27,"height":3.0},{"id":"EW-SUI-S-FRAME","orient":"V","start":[17.01,4.05],"end":[17.01,5.2],"thickness":0.27,"height":3.0},{"id":"EW-EAST-GAP-N","orient":"V","start":[21.12,11.1],"end":[21.12,11.82],"thickness":0.34,"height":3.0},{"id":"EW-EAST-GAP-S","orient":"V","start":[21.12,6.0],"end":[21.12,6.72],"thickness":0.34,"height":3.0},{"id":"EW-EAST-SUI-N","orient":"V","start":[21.12,11.72],"end":[21.12,16.3],"thickness":0.34,"height":3.0},{"id":"EW-EAST-SUI-S","orient":"V","start":[21.12,1.55],"end":[21.12,6.08],"thickness":0.34,"height":3.0},{"id":"EW-SSDB-N-E-B","orient":"V","start":[18.65,10.05],"end":[18.65,10.22],"thickness":0.22,"height":3.0},{"id":"EW-SSDB-N-E-T","orient":"V","start":[18.65,10.94],"end":[18.65,11.72],"thickness":0.22,"height":3.0},{"id":"EW-SHFT-N-E-B","orient":"V","start":[17.5,8.9],"end":[17.5,9.13],"thickness":0.25,"height":3.0},{"id":"EW-SHFT-N-E-T","orient":"V","start":[17.5,9.83],"end":[17.5,10.05],"thickness":0.25,"height":3.0},{"id":"EW-SHFT-S-E-B","orient":"V","start":[17.5,7.75],"end":[17.5,8.01],"thickness":0.25,"height":3.0},{"id":"EW-SHFT-S-E-T","orient":"V","start":[17.5,8.71],"end":[17.5,8.9],"thickness":0.25,"height":3.0},{"id":"EW-SSDB-S-E-B","orient":"V","start":[18.65,6.08],"end":[18.65,6.9],"thickness":0.22,"height":3.0},{"id":"EW-SSDB-S-E-T","orient":"V","start":[18.65,7.62],"end":[18.65,7.75],"thickness":0.22,"height":3.0},{"id":"EW-COUR-EAST","orient":"V","start":[21.12,6.65],"end":[21.12,11.15],"thickness":0.3,"height":3.0},{"id":"W-WIN-SPLIT-CUI-N-L","orient":"H","start":[1.16,17.65],"end":[2.3,17.65],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-CUI-N-R","orient":"H","start":[4.1,17.65],"end":[5.28,17.65],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-CH1-N-L","orient":"H","start":[9.56,17.65],"end":[10.65,17.65],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-CH1-N-R","orient":"H","start":[12.35,17.65],"end":[13.33,17.65],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-CH2-N-L","orient":"H","start":[13.33,17.65],"end":[14.35,17.65],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-CH2-N-R","orient":"H","start":[16.05,17.65],"end":[17.01,17.65],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-CUI-S-L","orient":"H","start":[1.16,0.18],"end":[2.3,0.18],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-CUI-S-R","orient":"H","start":[4.1,0.18],"end":[5.28,0.18],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-CH1-S-L","orient":"H","start":[9.56,0.18],"end":[10.65,0.18],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-CH1-S-R","orient":"H","start":[12.35,0.18],"end":[13.33,0.18],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-CH2-S-L","orient":"H","start":[13.33,0.18],"end":[14.35,0.18],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-CH2-S-R","orient":"H","start":[16.05,0.18],"end":[17.01,0.18],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-WCUI-N-B","orient":"V","start":[1.16,12.43],"end":[1.16,14.39],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-WCUI-N-T","orient":"V","start":[1.16,15.89],"end":[1.16,17.84],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-WCUI-S-B","orient":"V","start":[1.16,-0.01],"end":[1.16,1.94],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-WCUI-S-T","orient":"V","start":[1.16,3.44],"end":[1.16,5.35],"thickness":0.34,"height":3.0},{"id":"WH32","orient":"H","start":[0.0,10.7],"end":[1.25,10.7],"thickness":0.27,"height":3.0},{"id":"WH37","orient":"H","start":[0.0,7.08],"end":[1.25,7.08],"thickness":0.27,"height":3.0},{"id":"EW-COUR-DIV","orient":"H","start":[17.5,8.9],"end":[21.12,8.9],"thickness":0.25,"height":3.0}],"rooms":{"Cuisine_N":[1.27,12.71,5.14,17.47],"Sechoir_N":[0.14,10.85,2.49,12.6],"WC_N":[2.66,10.85,3.81,12.55],"Salon_N":[5.52,11.4,9.37,15.82],"SAM_N":[5.52,9.04,9.37,11.4],"Loggia_N":[5.52,16.19,9.37,17.47],"Chambre1_N":[9.75,13.17,13.24,17.47],"Chambre2_N":[13.42,13.17,16.91,17.47],"Corridor_N":[9.75,11.81,16.91,13.0],"Dressing_N":[11.3,9.04,13.8,11.64],"SDB_N":[13.97,9.04,15.77,11.64],"Suite_N":[17.01,11.72,21.02,16.1],"SuiteSDB_N":[16.05,10.14,18.55,11.64],"Terrasse_N":[17.18,16.44,21.13,17.47],"Cuisine_S":[1.27,0.37,5.14,5.08],"Sechoir_S":[0.14,5.25,2.49,7.0],"WC_S":[2.66,5.3,3.81,7.0],"Salon_S":[5.52,1.98,9.37,6.4],"SAM_S":[5.52,6.4,9.37,8.76],"Loggia_S":[5.52,0.37,9.37,1.61],"Chambre1_S":[9.75,0.37,13.24,4.63],"Chambre2_S":[13.42,0.37,16.91,4.63],"Corridor_S":[9.75,4.8,16.91,5.99],"Dressing_S":[11.3,6.16,13.8,8.76],"SDB_S":[13.97,6.16,15.77,8.76],"Suite_S":[17.01,1.7,21.02,6.08],"SuiteSDB_S":[16.05,6.16,18.55,7.66],"Terrasse_S":[17.18,0.37,21.13,1.4],"Stairwell":[0.14,7.21,5.14,10.63],"Courette_N":[18.65,9.0,21.02,11.05],"Courette_S":[18.65,6.75,21.02,8.8]},"doors":[{"id":"D-ENT-N","hinge":[5.14,9.2],"width":1.1,"height":2.2,"angle":90,"swing":-90,"room":"SAM_N"},{"id":"D-ENT-S","hinge":[5.14,8.6],"width":1.1,"height":2.2,"angle":-90,"swing":90,"room":"SAM_S"},{"id":"D-CUI-N1","hinge":[1.45,12.63],"width":0.8,"height":2.2,"angle":0,"swing":-90,"room":"Sechoir_N"},{"id":"D-CUI-N2","hinge":[4.95,12.63],"width":0.9,"height":2.2,"angle":180,"swing":-90,"room":"Cuisine_N"},{"id":"D-WC-N","hinge":[2.8,12.5],"width":0.8,"height":2.2,"angle":0,"swing":-90,"room":"WC_N"},{"id":"D-CUI-S1","hinge":[1.45,5.18],"width":0.8,"height":2.2,"angle":0,"swing":90,"room":"Sechoir_S"},{"id":"D-CUI-S2","hinge":[4.95,5.18],"width":0.9,"height":2.2,"angle":180,"swing":90,"room":"Cuisine_S"},{"id":"D-WC-S","hinge":[2.8,5.3],"width":0.8,"height":2.2,"angle":0,"swing":90,"room":"WC_S"},{"id":"D-CH1-N","hinge":[12.15,13.08],"width":0.9,"height":2.2,"angle":0,"swing":90,"room":"Chambre1_N"},{"id":"D-CH2-N","hinge":[13.6,13.08],"width":0.9,"height":2.2,"angle":0,"swing":90,"room":"Chambre2_N"},{"id":"D-SDB-N","hinge":[15.75,11.72],"width":0.8,"height":2.2,"angle":180,"swing":-90,"room":"SDB_N"},{"id":"D-SUI-N","hinge":[16.95,12.6],"width":0.9,"height":2.2,"angle":180,"swing":90,"room":"Suite_N"},{"id":"D-SSDB-N","hinge":[16.18,11.72],"width":0.8,"height":2.2,"angle":0,"swing":-90,"room":"SuiteSDB_N"},{"id":"D-CH1-S","hinge":[12.15,4.72],"width":0.9,"height":2.2,"angle":0,"swing":-90,"room":"Chambre1_S"},{"id":"D-CH2-S","hinge":[13.6,4.72],"width":0.9,"height":2.2,"angle":0,"swing":-90,"room":"Chambre2_S"},{"id":"D-SDB-S","hinge":[15.75,6.08],"width":0.8,"height":2.2,"angle":180,"swing":90,"room":"SDB_S"},{"id":"D-SUI-S","hinge":[15.95,5.92],"width":0.9,"height":2.2,"angle":-90,"swing":90,"room":"Suite_S"},{"id":"D-SSDB-S","hinge":[16.18,6.08],"width":0.8,"height":2.2,"angle":0,"swing":90,"room":"SuiteSDB_S"},{"id":"D-COUR-SSDB-N","hinge":[18.65,10.22],"width":0.72,"height":2.2,"angle":90,"swing":-90,"room":"SuiteSDB_N"},{"id":"D-COUR-SHFT-N","hinge":[17.5,9.13],"width":0.7,"height":2.2,"angle":90,"swing":-90,"room":"Courette_N"},{"id":"D-COUR-SHFT-S","hinge":[17.5,8.71],"width":0.7,"height":2.2,"angle":-90,"swing":90,"room":"Courette_S"},{"id":"D-COUR-SSDB-S","hinge":[18.65,7.62],"width":0.72,"height":2.2,"angle":-90,"swing":90,"room":"SuiteSDB_S"},{"id":"D-ALU-BALC-N-L","hinge":[18.0,16.25],"width":0.8,"height":2.15,"angle":0,"swing":90,"room":"Suite_N","style":"alu"},{"id":"D-ALU-BALC-N-R","hinge":[19.6,16.25],"width":0.8,"height":2.15,"angle":180,"swing":-90,"room":"Suite_N","style":"alu"},{"id":"D-ALU-BALC-S-L","hinge":[18.0,1.59],"width":0.8,"height":2.15,"angle":0,"swing":-90,"room":"Suite_S","style":"alu"},{"id":"D-ALU-BALC-S-R","hinge":[19.6,1.59],"width":0.8,"height":2.15,"angle":180,"swing":90,"room":"Suite_S","style":"alu"}],"furniture":[{"name":"KitchenCounter_N_W","room":"Cuisine_N","kind":"counter","x":1.57,"y":15.1,"w":0.6,"d":4.5,"h":0.9,"rot":0},{"name":"KitchenCounter_N_N","room":"Cuisine_N","kind":"counter","x":3.27,"y":17.17,"w":2.8,"d":0.6,"h":0.9,"rot":0},{"name":"Sofa_N_Main","room":"Salon_N","kind":"sofa","x":5.97,"y":14.3,"w":2.2,"d":0.9,"h":0.82,"rot":90},{"name":"Sofa_N_Side","room":"Salon_N","kind":"sofa","x":7.8,"y":15.38,"w":1.8,"d":0.88,"h":0.82,"rot":0},{"name":"CoffeeTable_N","room":"Salon_N","kind":"table","x":7.85,"y":13.8,"w":1.1,"d":0.65,"h":0.42,"rot":0},{"name":"DiningTable_N","room":"SAM_N","kind":"table","x":7.75,"y":10.22,"w":2.0,"d":0.9,"h":0.75,"rot":0},{"name":"Bed_Ch1_N","room":"Chambre1_N","kind":"bed","x":10.75,"y":15.4,"w":1.6,"d":2.0,"h":0.55,"rot":90},{"name":"Bed_Ch2_N","room":"Chambre2_N","kind":"bed","x":15.91,"y":15.4,"w":1.6,"d":2.0,"h":0.55,"rot":90},{"name":"Wardrobe_Dres_N","room":"Dressing_N","kind":"cabinet","x":12.55,"y":9.34,"w":2.3,"d":0.6,"h":2.2,"rot":0},{"name":"Vanity_SDB_N","room":"SDB_N","kind":"cabinet","x":15.52,"y":10.45,"w":0.9,"d":0.5,"h":0.85,"rot":90},{"name":"Shower_SDB_N","room":"SDB_N","kind":"fixture","x":14.42,"y":9.55,"w":0.9,"d":0.9,"h":0.08,"rot":0},{"name":"Bed_Suite_N","room":"Suite_N","kind":"bed","x":20.13,"y":14.1,"w":1.8,"d":2.0,"h":0.55,"rot":90},{"name":"Vanity_SSDB_N","room":"SuiteSDB_N","kind":"cabinet","x":16.45,"y":10.38,"w":0.72,"d":0.42,"h":0.85,"rot":0},{"name":"KitchenCounter_S_W","room":"Cuisine_S","kind":"counter","x":1.57,"y":2.75,"w":0.6,"d":4.5,"h":0.9,"rot":0},{"name":"KitchenCounter_S_S","room":"Cuisine_S","kind":"counter","x":3.27,"y":0.67,"w":2.8,"d":0.6,"h":0.9,"rot":0},{"name":"Sofa_S_Main","room":"Salon_S","kind":"sofa","x":5.97,"y":3.5,"w":2.2,"d":0.9,"h":0.82,"rot":90},{"name":"Sofa_S_Side","room":"Salon_S","kind":"sofa","x":7.8,"y":2.42,"w":1.8,"d":0.88,"h":0.82,"rot":0},{"name":"CoffeeTable_S","room":"Salon_S","kind":"table","x":7.85,"y":4.0,"w":1.1,"d":0.65,"h":0.42,"rot":0},{"name":"DiningTable_S","room":"SAM_S","kind":"table","x":7.75,"y":7.58,"w":2.0,"d":0.9,"h":0.75,"rot":0},{"name":"Bed_Ch1_S","room":"Chambre1_S","kind":"bed","x":10.75,"y":2.4,"w":1.6,"d":2.0,"h":0.55,"rot":90},{"name":"Bed_Ch2_S","room":"Chambre2_S","kind":"bed","x":15.91,"y":2.4,"w":1.6,"d":2.0,"h":0.55,"rot":90},{"name":"Wardrobe_Dres_S","room":"Dressing_S","kind":"cabinet","x":12.55,"y":8.46,"w":2.3,"d":0.6,"h":2.2,"rot":0},{"name":"Vanity_SDB_S","room":"SDB_S","kind":"cabinet","x":15.52,"y":7.35,"w":0.9,"d":0.5,"h":0.85,"rot":90},{"name":"Shower_SDB_S","room":"SDB_S","kind":"fixture","x":14.42,"y":8.25,"w":0.9,"d":0.9,"h":0.08,"rot":0},{"name":"Bed_Suite_S","room":"Suite_S","kind":"bed","x":20.13,"y":3.7,"w":1.8,"d":2.0,"h":0.55,"rot":90},{"name":"Vanity_SSDB_S","room":"SuiteSDB_S","kind":"cabinet","x":16.45,"y":7.42,"w":0.72,"d":0.42,"h":0.85,"rot":0}],"lights":[{"name":"Lt_CuiN_Main","room":"Cuisine_N","x":3.2,"y":15.1,"z":2.85,"type":"AREA","watts":28,"kelvin":4000},{"name":"Lt_CuiN_Task","room":"Cuisine_N","x":1.7,"y":15.1,"z":2.2,"type":"AREA","watts":18,"kelvin":4000},{"name":"Lt_SalN_Ceil","room":"Salon_N","x":7.45,"y":13.8,"z":2.85,"type":"AREA","watts":35,"kelvin":3000},{"name":"Lt_SalN_Lamp","room":"Salon_N","x":6.1,"y":15.3,"z":1.55,"type":"POINT","watts":12,"kelvin":2700},{"name":"Lt_SamN_Pend","room":"SAM_N","x":7.45,"y":10.22,"z":2.25,"type":"AREA","watts":30,"kelvin":2700},{"name":"Lt_Ch1N_Ceil","room":"Chambre1_N","x":11.5,"y":15.3,"z":2.85,"type":"AREA","watts":22,"kelvin":3000},{"name":"Lt_Ch1N_Bed","room":"Chambre1_N","x":10.3,"y":14.5,"z":0.7,"type":"POINT","watts":8,"kelvin":2700},{"name":"Lt_Ch2N_Ceil","room":"Chambre2_N","x":15.15,"y":15.3,"z":2.85,"type":"AREA","watts":22,"kelvin":3000},{"name":"Lt_Ch2N_Bed","room":"Chambre2_N","x":16.35,"y":14.5,"z":0.7,"type":"POINT","watts":8,"kelvin":2700},{"name":"Lt_DresN_Spot","room":"Dressing_N","x":12.55,"y":10.35,"z":2.85,"type":"AREA","watts":20,"kelvin":4000},{"name":"Lt_SdbN_Main","room":"SDB_N","x":14.87,"y":10.34,"z":2.85,"type":"AREA","watts":18,"kelvin":4000},{"name":"Lt_SdbN_Mirror","room":"SDB_N","x":15.4,"y":10.45,"z":1.8,"type":"AREA","watts":12,"kelvin":3000},{"name":"Lt_SuiN_Ceil","room":"Suite_N","x":19.15,"y":13.95,"z":2.85,"type":"AREA","watts":26,"kelvin":3000},{"name":"Lt_SuiN_Bed","room":"Suite_N","x":20.45,"y":13.1,"z":0.7,"type":"POINT","watts":8,"kelvin":2700},{"name":"Lt_SSdbN_Main","room":"SuiteSDB_N","x":16.56,"y":10.89,"z":2.85,"type":"AREA","watts":16,"kelvin":4000},{"name":"Lt_CuiS_Main","room":"Cuisine_S","x":3.2,"y":2.72,"z":2.85,"type":"AREA","watts":28,"kelvin":4000},{"name":"Lt_CuiS_Task","room":"Cuisine_S","x":1.7,"y":2.72,"z":2.2,"type":"AREA","watts":18,"kelvin":4000},{"name":"Lt_SalS_Ceil","room":"Salon_S","x":7.45,"y":4.0,"z":2.85,"type":"AREA","watts":35,"kelvin":3000},{"name":"Lt_SalS_Lamp","room":"Salon_S","x":6.1,"y":2.5,"z":1.55,"type":"POINT","watts":12,"kelvin":2700},{"name":"Lt_SamS_Pend","room":"SAM_S","x":7.45,"y":7.58,"z":2.25,"type":"AREA","watts":30,"kelvin":2700},{"name":"Lt_Ch1S_Ceil","room":"Chambre1_S","x":11.5,"y":2.5,"z":2.85,"type":"AREA","watts":22,"kelvin":3000},{"name":"Lt_Ch1S_Bed","room":"Chambre1_S","x":10.3,"y":3.3,"z":0.7,"type":"POINT","watts":8,"kelvin":2700},{"name":"Lt_Ch2S_Ceil","room":"Chambre2_S","x":15.15,"y":2.5,"z":2.85,"type":"AREA","watts":22,"kelvin":3000},{"name":"Lt_Ch2S_Bed","room":"Chambre2_S","x":16.35,"y":3.3,"z":0.7,"type":"POINT","watts":8,"kelvin":2700},{"name":"Lt_DresS_Spot","room":"Dressing_S","x":12.55,"y":7.46,"z":2.85,"type":"AREA","watts":20,"kelvin":4000},{"name":"Lt_SdbS_Main","room":"SDB_S","x":14.87,"y":7.46,"z":2.85,"type":"AREA","watts":18,"kelvin":4000},{"name":"Lt_SdbS_Mirror","room":"SDB_S","x":15.4,"y":7.35,"z":1.8,"type":"AREA","watts":12,"kelvin":3000},{"name":"Lt_SuiS_Ceil","room":"Suite_S","x":19.15,"y":3.85,"z":2.85,"type":"AREA","watts":26,"kelvin":3000},{"name":"Lt_SuiS_Bed","room":"Suite_S","x":20.45,"y":4.7,"z":0.7,"type":"POINT","watts":8,"kelvin":2700},{"name":"Lt_SSdbS_Main","room":"SuiteSDB_S","x":16.56,"y":6.91,"z":2.85,"type":"AREA","watts":16,"kelvin":4000}]};
+  const HOUSE = {"envelope":{"width_x":21.56,"depth_y":17.84},"ceiling_height":3.0,"walls":[{"id":"WH01","orient":"H","start":[6.3,17.78],"end":[6.72,17.78],"thickness":0.12,"height":3.0},{"id":"WH02","orient":"H","start":[6.3,17.66],"end":[6.69,17.66],"thickness":0.1,"height":3.0},{"id":"WH03","orient":"H","start":[12.49,17.65],"end":[14.17,17.65],"thickness":0.37,"height":3.0},{"id":"WH04","orient":"H","start":[6.3,17.54],"end":[6.69,17.54],"thickness":0.14,"height":3.0},{"id":"WH05","orient":"H","start":[20.07,16.25],"end":[21.35,16.25],"thickness":0.37,"height":3.0},{"id":"WH19","orient":"H","start":[9.57,13.07],"end":[11.5,13.07],"thickness":0.17,"height":3.0},{"id":"WH20","orient":"H","start":[12.39,13.07],"end":[12.74,13.07],"thickness":0.17,"height":3.0},{"id":"WH21","orient":"H","start":[12.75,13.07],"end":[13.53,13.07],"thickness":0.17,"height":3.0},{"id":"WH22","orient":"H","start":[14.41,13.07],"end":[17.17,13.07],"thickness":0.17,"height":3.0},{"id":"WH23","orient":"H","start":[0.91,12.73],"end":[1.38,12.73],"thickness":0.37,"height":3.0},{"id":"WH24","orient":"H","start":[4.99,12.62],"end":[5.31,12.62],"thickness":0.16,"height":3.0},{"id":"WH25-L","orient":"H","start":[2.27,12.57],"end":[2.8,12.57],"thickness":0.27,"height":3.0},{"id":"WH25-R","orient":"H","start":[3.6,12.57],"end":[4.11,12.57],"thickness":0.27,"height":3.0},{"id":"WH26","orient":"H","start":[0.91,12.48],"end":[1.38,12.48],"thickness":0.1,"height":3.0},{"id":"WH31","orient":"H","start":[6.3,10.72],"end":[6.69,10.72],"thickness":0.24,"height":3.0},{"id":"WH33","orient":"H","start":[1.26,10.7],"end":[5.31,10.7],"thickness":0.27,"height":3.0},{"id":"WH38","orient":"H","start":[1.26,7.08],"end":[5.31,7.08],"thickness":0.27,"height":3.0},{"id":"WH39","orient":"H","start":[6.3,7.08],"end":[6.69,7.08],"thickness":0.27,"height":3.0},{"id":"WH44","orient":"H","start":[0.91,5.33],"end":[1.38,5.33],"thickness":0.05,"height":3.0},{"id":"WH45-L","orient":"H","start":[2.27,5.21],"end":[2.8,5.21],"thickness":0.27,"height":3.0},{"id":"WH45-R","orient":"H","start":[3.6,5.21],"end":[4.11,5.21],"thickness":0.27,"height":3.0},{"id":"WH46","orient":"H","start":[4.99,5.16],"end":[5.31,5.16],"thickness":0.17,"height":3.0},{"id":"WH47","orient":"H","start":[0.91,5.11],"end":[1.38,5.11],"thickness":0.37,"height":3.0},{"id":"WH49","orient":"H","start":[9.57,4.71],"end":[11.5,4.71],"thickness":0.17,"height":3.0},{"id":"WH50","orient":"H","start":[12.75,4.71],"end":[13.53,4.71],"thickness":0.17,"height":3.0},{"id":"WH51","orient":"H","start":[14.41,4.71],"end":[17.17,4.71],"thickness":0.17,"height":3.0},{"id":"WH52","orient":"H","start":[12.39,4.7],"end":[12.74,4.7],"thickness":0.14,"height":3.0},{"id":"WH56","orient":"H","start":[20.07,1.59],"end":[21.35,1.59],"thickness":0.37,"height":3.0},{"id":"WH58","orient":"H","start":[16.93,1.53],"end":[18.08,1.53],"thickness":0.49,"height":3.0},{"id":"WH60","orient":"H","start":[16.93,1.23],"end":[17.3,1.23],"thickness":0.09,"height":3.0},{"id":"WH63","orient":"H","start":[16.93,0.96],"end":[17.3,0.96],"thickness":0.37,"height":3.0},{"id":"WH65","orient":"H","start":[16.93,0.7],"end":[17.3,0.7],"thickness":0.12,"height":3.0},{"id":"WH66","orient":"H","start":[6.3,0.3],"end":[6.69,0.3],"thickness":0.13,"height":3.0},{"id":"WH67","orient":"H","start":[12.49,0.18],"end":[14.17,0.18],"thickness":0.37,"height":3.0},{"id":"WH68","orient":"H","start":[6.3,0.17],"end":[6.69,0.17],"thickness":0.11,"height":3.0},{"id":"WH69","orient":"H","start":[6.3,0.05],"end":[6.72,0.05],"thickness":0.12,"height":3.0},{"id":"WV70","orient":"V","start":[0.14,6.94],"end":[0.14,7.75],"thickness":0.27,"height":3.0},{"id":"WV71","orient":"V","start":[0.14,8.73],"end":[0.14,9.05],"thickness":0.27,"height":3.0},{"id":"WV72","orient":"V","start":[0.14,10.04],"end":[0.14,10.84],"thickness":0.27,"height":3.0},{"id":"WV75","orient":"V","start":[1.48,-0.01],"end":[1.48,0.37],"thickness":0.12,"height":3.0},{"id":"WV76","orient":"V","start":[1.48,17.47],"end":[1.48,17.84],"thickness":0.12,"height":3.0},{"id":"WV77","orient":"V","start":[2.51,5.08],"end":[2.51,5.81],"thickness":0.27,"height":3.0},{"id":"WV78","orient":"V","start":[2.51,6.38],"end":[2.51,7.22],"thickness":0.27,"height":3.0},{"id":"WV79","orient":"V","start":[2.51,10.57],"end":[2.51,11.39],"thickness":0.27,"height":3.0},{"id":"WV80","orient":"V","start":[2.51,11.98],"end":[2.51,12.7],"thickness":0.27,"height":3.0},{"id":"WV81","orient":"V","start":[3.91,6.14],"end":[3.91,7.22],"thickness":0.27,"height":3.0},{"id":"WV82","orient":"V","start":[3.91,10.57],"end":[3.91,11.65],"thickness":0.27,"height":3.0},{"id":"WV83","orient":"V","start":[4.31,-0.01],"end":[4.31,0.37],"thickness":0.21,"height":3.0},{"id":"WV84","orient":"V","start":[4.31,17.47],"end":[4.31,17.84],"thickness":0.21,"height":3.0},{"id":"WV85","orient":"V","start":[4.49,-0.01],"end":[4.49,0.37],"thickness":0.12,"height":3.0},{"id":"WV86","orient":"V","start":[4.49,17.47],"end":[4.49,17.84],"thickness":0.12,"height":3.0},{"id":"WV87","orient":"V","start":[4.74,-0.01],"end":[4.74,0.37],"thickness":0.37,"height":3.0},{"id":"WV88","orient":"V","start":[4.74,17.47],"end":[4.74,17.84],"thickness":0.37,"height":3.0},{"id":"WV89","orient":"V","start":[5.0,-0.01],"end":[5.0,0.37],"thickness":0.12,"height":3.0},{"id":"WV90","orient":"V","start":[5.0,17.47],"end":[5.0,17.84],"thickness":0.12,"height":3.0},{"id":"WV91","orient":"V","start":[5.18,6.34],"end":[5.18,7.47],"thickness":0.27,"height":3.0},{"id":"WV92","orient":"V","start":[5.18,8.55],"end":[5.18,9.23],"thickness":0.27,"height":3.0},{"id":"WV93","orient":"V","start":[5.18,10.32],"end":[5.18,11.45],"thickness":0.27,"height":3.0},{"id":"WV94","orient":"V","start":[6.38,-0.01],"end":[6.38,0.37],"thickness":0.16,"height":3.0},{"id":"WV95","orient":"V","start":[6.38,17.47],"end":[6.38,17.84],"thickness":0.16,"height":3.0},{"id":"WV96","orient":"V","start":[6.53,-0.01],"end":[6.53,0.37],"thickness":0.11,"height":3.0},{"id":"WV97","orient":"V","start":[6.64,-0.01],"end":[6.64,0.37],"thickness":0.1,"height":3.0},{"id":"WV98","orient":"V","start":[6.72,1.6],"end":[6.72,1.98],"thickness":0.26,"height":3.0},{"id":"WV99","orient":"V","start":[6.72,15.81],"end":[6.72,16.19],"thickness":0.26,"height":3.0},{"id":"WV101","orient":"V","start":[12.56,-0.01],"end":[12.56,0.37],"thickness":0.14,"height":3.0},{"id":"WV102","orient":"V","start":[12.69,-0.01],"end":[12.69,0.37],"thickness":0.1,"height":3.0},{"id":"WV103","orient":"V","start":[12.77,-0.01],"end":[12.77,0.37],"thickness":0.05,"height":3.0},{"id":"WV104","orient":"V","start":[12.77,17.47],"end":[12.77,17.84],"thickness":0.05,"height":3.0},{"id":"WV105","orient":"V","start":[12.99,-0.01],"end":[12.99,0.37],"thickness":0.37,"height":3.0},{"id":"WV106","orient":"V","start":[12.99,17.47],"end":[12.99,17.84],"thickness":0.37,"height":3.0},{"id":"WV107","orient":"V","start":[13.33,0.18],"end":[13.33,4.71],"thickness":0.17,"height":3.0},{"id":"WV108","orient":"V","start":[13.33,13.07],"end":[13.33,17.65],"thickness":0.17,"height":3.0},{"id":"WV109","orient":"V","start":[13.76,-0.01],"end":[13.76,0.37],"thickness":0.12,"height":3.0},{"id":"WV110","orient":"V","start":[13.76,17.47],"end":[13.76,17.84],"thickness":0.12,"height":3.0},{"id":"WV112","orient":"V","start":[14.0,-0.01],"end":[14.0,0.37],"thickness":0.35,"height":3.0},{"id":"WV113","orient":"V","start":[14.0,17.47],"end":[14.0,17.84],"thickness":0.35,"height":3.0},{"id":"WV125","orient":"V","start":[20.21,1.4],"end":[20.21,1.77],"thickness":0.28,"height":3.0},{"id":"WV-FIX-CUISAL-N","orient":"V","start":[5.28,12.57],"end":[5.28,17.65],"thickness":0.34,"height":3.0},{"id":"WV-FIX-CUISAL-S","orient":"V","start":[5.28,0.18],"end":[5.28,5.21],"thickness":0.34,"height":3.0},{"id":"WV-FIX-SALCH1-N","orient":"V","start":[9.56,13.07],"end":[9.56,17.65],"thickness":0.34,"height":3.0},{"id":"WV-FIX-SALCH1-S","orient":"V","start":[9.56,0.18],"end":[9.56,4.71],"thickness":0.34,"height":3.0},{"id":"WV-FIX-CH2SUI-N","orient":"V","start":[17.01,13.7],"end":[17.01,17.65],"thickness":0.27,"height":3.0},{"id":"WV-FIX-CH2SUI-S","orient":"V","start":[17.01,0.18],"end":[17.01,4.1],"thickness":0.27,"height":3.0},{"id":"WH-FIX-TERR-N-L","orient":"H","start":[17.01,16.25],"end":[18.0,16.25],"thickness":0.3,"height":3.0},{"id":"WH-FIX-TERR-N-R","orient":"H","start":[19.6,16.25],"end":[21.12,16.25],"thickness":0.3,"height":3.0},{"id":"WH-FIX-TERR-S-L","orient":"H","start":[17.01,1.59],"end":[18.0,1.59],"thickness":0.3,"height":3.0},{"id":"WH-FIX-TERR-S-R","orient":"H","start":[19.6,1.59],"end":[21.12,1.59],"thickness":0.3,"height":3.0},{"id":"EW-PARTY-MAIN","orient":"H","start":[5.04,8.9],"end":[17.5,8.9],"thickness":0.27,"height":3.0},{"id":"EW-DRES-W-N","orient":"V","start":[11.31,8.9],"end":[11.31,11.72],"thickness":0.17,"height":3.0},{"id":"EW-DRES-N-L","orient":"H","start":[11.31,11.72],"end":[12.05,11.72],"thickness":0.17,"height":3.0},{"id":"EW-DRES-N-R","orient":"H","start":[13.15,11.72],"end":[13.91,11.72],"thickness":0.17,"height":3.0},{"id":"EW-DRES-SDB-N","orient":"V","start":[13.91,8.9],"end":[13.91,11.72],"thickness":0.17,"height":3.0},{"id":"EW-SDB-N-L","orient":"H","start":[13.91,11.72],"end":[14.95,11.72],"thickness":0.17,"height":3.0},{"id":"EW-SDB-N-R","orient":"H","start":[15.75,11.72],"end":[15.95,11.72],"thickness":0.17,"height":3.0},{"id":"EW-SDB-E-N","orient":"V","start":[15.95,10.05],"end":[15.95,11.72],"thickness":0.17,"height":3.0},{"id":"EW-DRES-W-S","orient":"V","start":[11.31,6.08],"end":[11.31,8.9],"thickness":0.17,"height":3.0},{"id":"EW-DRES-S-L","orient":"H","start":[11.31,6.08],"end":[12.05,6.08],"thickness":0.17,"height":3.0},{"id":"EW-DRES-S-R","orient":"H","start":[13.15,6.08],"end":[13.91,6.08],"thickness":0.17,"height":3.0},{"id":"EW-DRES-SDB-S","orient":"V","start":[13.91,6.08],"end":[13.91,8.9],"thickness":0.17,"height":3.0},{"id":"EW-SDB-S-L","orient":"H","start":[13.91,6.08],"end":[14.95,6.08],"thickness":0.17,"height":3.0},{"id":"EW-SDB-S-R","orient":"H","start":[15.75,6.08],"end":[15.95,6.08],"thickness":0.17,"height":3.0},{"id":"EW-SDB-E-S","orient":"V","start":[15.95,6.08],"end":[15.95,7.75],"thickness":0.17,"height":3.0},{"id":"EW-SHAFT-N-T","orient":"H","start":[15.95,10.05],"end":[18.65,10.05],"thickness":0.17,"height":3.0},{"id":"EW-SSDB-N-TOP-L","orient":"H","start":[15.95,11.72],"end":[16.18,11.72],"thickness":0.17,"height":3.0},{"id":"EW-SSDB-N-TOP-R","orient":"H","start":[16.98,11.72],"end":[18.65,11.72],"thickness":0.17,"height":3.0},{"id":"EW-COUR-N-W","orient":"H","start":[18.65,11.15],"end":[21.12,11.15],"thickness":0.25,"height":3.0},{"id":"EW-SHAFT-S-B","orient":"H","start":[15.95,7.75],"end":[18.65,7.75],"thickness":0.17,"height":3.0},{"id":"EW-SSDB-S-BOT-L","orient":"H","start":[15.95,6.08],"end":[16.18,6.08],"thickness":0.17,"height":3.0},{"id":"EW-SSDB-S-BOT-R","orient":"H","start":[16.98,6.08],"end":[18.65,6.08],"thickness":0.17,"height":3.0},{"id":"EW-COUR-S-W","orient":"H","start":[18.65,6.65],"end":[21.12,6.65],"thickness":0.25,"height":3.0},{"id":"EW-SUI-N-FRAME","orient":"V","start":[17.01,12.6],"end":[17.01,13.75],"thickness":0.27,"height":3.0},{"id":"EW-SUI-S-FRAME","orient":"V","start":[17.01,4.05],"end":[17.01,5.2],"thickness":0.27,"height":3.0},{"id":"EW-EAST-GAP-N","orient":"V","start":[21.12,11.1],"end":[21.12,11.82],"thickness":0.34,"height":3.0},{"id":"EW-EAST-GAP-S","orient":"V","start":[21.12,6.0],"end":[21.12,6.72],"thickness":0.34,"height":3.0},{"id":"EW-EAST-SUI-N","orient":"V","start":[21.12,11.72],"end":[21.12,16.3],"thickness":0.34,"height":3.0},{"id":"EW-EAST-SUI-S","orient":"V","start":[21.12,1.55],"end":[21.12,6.08],"thickness":0.34,"height":3.0},{"id":"EW-SSDB-N-E-B","orient":"V","start":[18.65,10.05],"end":[18.65,10.22],"thickness":0.22,"height":3.0},{"id":"EW-SSDB-N-E-T","orient":"V","start":[18.65,10.94],"end":[18.65,11.72],"thickness":0.22,"height":3.0},{"id":"EW-SHFT-N-E-B","orient":"V","start":[17.5,8.9],"end":[17.5,9.13],"thickness":0.25,"height":3.0},{"id":"EW-SHFT-N-E-T","orient":"V","start":[17.5,9.83],"end":[17.5,10.05],"thickness":0.25,"height":3.0},{"id":"EW-SHFT-S-E-B","orient":"V","start":[17.5,7.75],"end":[17.5,8.01],"thickness":0.25,"height":3.0},{"id":"EW-SHFT-S-E-T","orient":"V","start":[17.5,8.71],"end":[17.5,8.9],"thickness":0.25,"height":3.0},{"id":"EW-SSDB-S-E-B","orient":"V","start":[18.65,6.08],"end":[18.65,6.9],"thickness":0.22,"height":3.0},{"id":"EW-SSDB-S-E-T","orient":"V","start":[18.65,7.62],"end":[18.65,7.75],"thickness":0.22,"height":3.0},{"id":"EW-COUR-EAST","orient":"V","start":[21.12,6.65],"end":[21.12,11.15],"thickness":0.3,"height":3.0},{"id":"W-WIN-SPLIT-CUI-N-L","orient":"H","start":[1.16,17.65],"end":[2.3,17.65],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-CUI-N-R","orient":"H","start":[4.1,17.65],"end":[5.28,17.65],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-CH1-N-L","orient":"H","start":[9.56,17.65],"end":[10.65,17.65],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-CH1-N-R","orient":"H","start":[12.35,17.65],"end":[13.33,17.65],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-CH2-N-L","orient":"H","start":[13.33,17.65],"end":[14.35,17.65],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-CH2-N-R","orient":"H","start":[16.05,17.65],"end":[17.01,17.65],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-CUI-S-L","orient":"H","start":[1.16,0.18],"end":[2.3,0.18],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-CUI-S-R","orient":"H","start":[4.1,0.18],"end":[5.28,0.18],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-CH1-S-L","orient":"H","start":[9.56,0.18],"end":[10.65,0.18],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-CH1-S-R","orient":"H","start":[12.35,0.18],"end":[13.33,0.18],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-CH2-S-L","orient":"H","start":[13.33,0.18],"end":[14.35,0.18],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-CH2-S-R","orient":"H","start":[16.05,0.18],"end":[17.01,0.18],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-WCUI-N-B","orient":"V","start":[1.16,12.43],"end":[1.16,14.39],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-WCUI-N-T","orient":"V","start":[1.16,15.89],"end":[1.16,17.84],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-WCUI-S-B","orient":"V","start":[1.16,-0.01],"end":[1.16,1.94],"thickness":0.34,"height":3.0},{"id":"W-WIN-SPLIT-WCUI-S-T","orient":"V","start":[1.16,3.44],"end":[1.16,5.35],"thickness":0.34,"height":3.0},{"id":"WH32","orient":"H","start":[0.0,10.7],"end":[1.25,10.7],"thickness":0.27,"height":3.0},{"id":"WH37","orient":"H","start":[0.0,7.08],"end":[1.25,7.08],"thickness":0.27,"height":3.0},{"id":"EW-COUR-DIV","orient":"H","start":[17.5,8.9],"end":[21.12,8.9],"thickness":0.25,"height":3.0}],"rooms":{"Cuisine_N":[1.27,12.71,5.14,17.47],"Sechoir_N":[0.14,10.85,2.49,12.6],"WC_N":[2.66,10.85,3.81,12.55],"Salon_N":[5.52,11.4,9.37,15.82],"SAM_N":[5.52,9.04,9.37,11.4],"Loggia_N":[5.52,16.19,9.37,17.47],"Chambre1_N":[9.75,13.17,13.24,17.47],"Chambre2_N":[13.42,13.17,16.91,17.47],"Corridor_N":[9.75,11.81,16.91,13.0],"Dressing_N":[11.3,9.04,13.8,11.64],"SDB_N":[13.97,9.04,15.77,11.64],"Suite_N":[17.01,11.72,21.02,16.1],"SuiteSDB_N":[16.05,10.14,18.55,11.64],"Terrasse_N":[17.18,16.44,21.13,17.47],"Cuisine_S":[1.27,0.37,5.14,5.08],"Sechoir_S":[0.14,5.25,2.49,7.0],"WC_S":[2.66,5.3,3.81,7.0],"Salon_S":[5.52,1.98,9.37,6.4],"SAM_S":[5.52,6.4,9.37,8.76],"Loggia_S":[5.52,0.37,9.37,1.61],"Chambre1_S":[9.75,0.37,13.24,4.63],"Chambre2_S":[13.42,0.37,16.91,4.63],"Corridor_S":[9.75,4.8,16.91,5.99],"Dressing_S":[11.3,6.16,13.8,8.76],"SDB_S":[13.97,6.16,15.77,8.76],"Suite_S":[17.01,1.7,21.02,6.08],"SuiteSDB_S":[16.05,6.16,18.55,7.66],"Terrasse_S":[17.18,0.37,21.13,1.4],"Stairwell":[0.14,7.21,5.14,10.63],"Courette_N":[18.65,9.0,21.02,11.05],"Courette_S":[18.65,6.75,21.02,8.8]},"doors":[{"id":"D-ENT-N","hinge":[5.14,9.2],"width":1.1,"height":2.2,"angle":90,"swing":-90,"room":"SAM_N"},{"id":"D-ENT-S","hinge":[5.14,8.6],"width":1.1,"height":2.2,"angle":-90,"swing":90,"room":"SAM_S"},{"id":"D-CUI-N1","hinge":[1.45,12.63],"width":0.8,"height":2.2,"angle":0,"swing":-90,"room":"Sechoir_N"},{"id":"D-CUI-N2","hinge":[4.95,12.63],"width":0.9,"height":2.2,"angle":180,"swing":-90,"room":"Cuisine_N"},{"id":"D-WC-N","hinge":[2.8,12.57],"width":0.8,"height":2.2,"angle":0,"swing":-90,"room":"WC_N"},{"id":"D-CUI-S1","hinge":[1.45,5.18],"width":0.8,"height":2.2,"angle":0,"swing":90,"room":"Sechoir_S"},{"id":"D-CUI-S2","hinge":[4.95,5.18],"width":0.9,"height":2.2,"angle":180,"swing":90,"room":"Cuisine_S"},{"id":"D-WC-S","hinge":[2.8,5.21],"width":0.8,"height":2.2,"angle":0,"swing":90,"room":"WC_S"},{"id":"D-CH1-N","hinge":[12.15,13.08],"width":0.9,"height":2.2,"angle":0,"swing":90,"room":"Chambre1_N"},{"id":"D-CH2-N","hinge":[13.6,13.08],"width":0.9,"height":2.2,"angle":0,"swing":90,"room":"Chambre2_N"},{"id":"D-SDB-N","hinge":[15.75,11.72],"width":0.8,"height":2.2,"angle":180,"swing":-90,"room":"SDB_N"},{"id":"D-SUI-N","hinge":[16.95,12.6],"width":0.9,"height":2.2,"angle":180,"swing":90,"room":"Suite_N"},{"id":"D-SSDB-N","hinge":[16.18,11.72],"width":0.8,"height":2.2,"angle":0,"swing":-90,"room":"SuiteSDB_N"},{"id":"D-CH1-S","hinge":[12.15,4.72],"width":0.9,"height":2.2,"angle":0,"swing":-90,"room":"Chambre1_S"},{"id":"D-CH2-S","hinge":[13.6,4.72],"width":0.9,"height":2.2,"angle":0,"swing":-90,"room":"Chambre2_S"},{"id":"D-SDB-S","hinge":[15.75,6.08],"width":0.8,"height":2.2,"angle":180,"swing":90,"room":"SDB_S"},{"id":"D-SUI-S","hinge":[15.95,5.92],"width":0.9,"height":2.2,"angle":-90,"swing":90,"room":"Suite_S"},{"id":"D-SSDB-S","hinge":[16.18,6.08],"width":0.8,"height":2.2,"angle":0,"swing":90,"room":"SuiteSDB_S"},{"id":"D-ALU-BALC-N-L","hinge":[18.0,16.25],"width":0.8,"height":2.15,"angle":0,"swing":90,"room":"Suite_N","style":"alu"},{"id":"D-ALU-BALC-N-R","hinge":[19.6,16.25],"width":0.8,"height":2.15,"angle":180,"swing":-90,"room":"Suite_N","style":"alu"},{"id":"D-ALU-BALC-S-L","hinge":[18.0,1.59],"width":0.8,"height":2.15,"angle":0,"swing":-90,"room":"Suite_S","style":"alu"},{"id":"D-ALU-BALC-S-R","hinge":[19.6,1.59],"width":0.8,"height":2.15,"angle":180,"swing":90,"room":"Suite_S","style":"alu"}],"furniture":[{"name":"KitchenCounter_N_W","room":"Cuisine_N","kind":"counter","x":1.57,"y":15.1,"w":0.6,"d":4.5,"h":0.9,"rot":0},{"name":"KitchenCounter_N_N","room":"Cuisine_N","kind":"counter","x":3.27,"y":17.17,"w":2.8,"d":0.6,"h":0.9,"rot":0},{"name":"Sofa_N_Main","room":"Salon_N","kind":"sofa","x":5.97,"y":14.3,"w":2.2,"d":0.9,"h":0.82,"rot":90},{"name":"Sofa_N_Side","room":"Salon_N","kind":"sofa","x":7.8,"y":15.38,"w":1.8,"d":0.88,"h":0.82,"rot":0},{"name":"CoffeeTable_N","room":"Salon_N","kind":"table","x":7.85,"y":13.8,"w":1.1,"d":0.65,"h":0.42,"rot":0},{"name":"DiningTable_N","room":"SAM_N","kind":"table","x":8.22,"y":9.88,"w":2.0,"d":0.9,"h":0.75,"rot":0},{"name":"Bed_Ch1_N","room":"Chambre1_N","kind":"bed","x":10.75,"y":15.4,"w":1.6,"d":2.0,"h":0.55,"rot":90},{"name":"Bed_Ch2_N","room":"Chambre2_N","kind":"bed","x":15.91,"y":15.4,"w":1.6,"d":2.0,"h":0.55,"rot":-90},{"name":"Wardrobe_Dres_N","room":"Dressing_N","kind":"cabinet","x":12.55,"y":9.34,"w":2.3,"d":0.6,"h":2.2,"rot":0},{"name":"Vanity_SDB_N","room":"SDB_N","kind":"cabinet","x":15.52,"y":10.45,"w":0.9,"d":0.5,"h":0.85,"rot":90},{"name":"Bed_Suite_N","room":"Suite_N","kind":"bed","x":20.02,"y":14.1,"w":1.8,"d":2.0,"h":0.55,"rot":-90},{"name":"Vanity_SSDB_N","room":"SuiteSDB_N","kind":"cabinet","x":16.45,"y":10.38,"w":0.72,"d":0.42,"h":0.85,"rot":0},{"name":"KitchenCounter_S_W","room":"Cuisine_S","kind":"counter","x":1.57,"y":2.75,"w":0.6,"d":4.5,"h":0.9,"rot":0},{"name":"KitchenCounter_S_S","room":"Cuisine_S","kind":"counter","x":3.27,"y":0.67,"w":2.8,"d":0.6,"h":0.9,"rot":0},{"name":"Sofa_S_Main","room":"Salon_S","kind":"sofa","x":5.97,"y":3.5,"w":2.2,"d":0.9,"h":0.82,"rot":90},{"name":"Sofa_S_Side","room":"Salon_S","kind":"sofa","x":7.8,"y":2.42,"w":1.8,"d":0.88,"h":0.82,"rot":0},{"name":"CoffeeTable_S","room":"Salon_S","kind":"table","x":7.85,"y":4.0,"w":1.1,"d":0.65,"h":0.42,"rot":0},{"name":"DiningTable_S","room":"SAM_S","kind":"table","x":8.22,"y":7.96,"w":2.0,"d":0.9,"h":0.75,"rot":0},{"name":"Bed_Ch1_S","room":"Chambre1_S","kind":"bed","x":10.75,"y":2.4,"w":1.6,"d":2.0,"h":0.55,"rot":90},{"name":"Bed_Ch2_S","room":"Chambre2_S","kind":"bed","x":15.91,"y":2.4,"w":1.6,"d":2.0,"h":0.55,"rot":-90},{"name":"Wardrobe_Dres_S","room":"Dressing_S","kind":"cabinet","x":12.55,"y":8.46,"w":2.3,"d":0.6,"h":2.2,"rot":0},{"name":"Vanity_SDB_S","room":"SDB_S","kind":"cabinet","x":15.52,"y":7.35,"w":0.9,"d":0.5,"h":0.85,"rot":90},{"name":"Bed_Suite_S","room":"Suite_S","kind":"bed","x":20.02,"y":3.7,"w":1.8,"d":2.0,"h":0.55,"rot":-90},{"name":"Vanity_SSDB_S","room":"SuiteSDB_S","kind":"cabinet","x":16.45,"y":7.42,"w":0.72,"d":0.42,"h":0.85,"rot":0}],"lights":[{"name":"Lt_CuiN_Main","room":"Cuisine_N","x":3.2,"y":15.1,"z":2.85,"type":"AREA","watts":28,"kelvin":4000},{"name":"Lt_CuiN_Task","room":"Cuisine_N","x":1.7,"y":15.1,"z":2.2,"type":"AREA","watts":18,"kelvin":4000},{"name":"Lt_SalN_Ceil","room":"Salon_N","x":7.45,"y":13.8,"z":2.85,"type":"AREA","watts":35,"kelvin":3000},{"name":"Lt_SalN_Lamp","room":"Salon_N","x":6.1,"y":15.3,"z":1.55,"type":"POINT","watts":12,"kelvin":2700},{"name":"Lt_SamN_Pend","room":"SAM_N","x":7.45,"y":10.22,"z":2.25,"type":"AREA","watts":30,"kelvin":2700},{"name":"Lt_Ch1N_Ceil","room":"Chambre1_N","x":11.5,"y":15.3,"z":2.85,"type":"AREA","watts":22,"kelvin":3000},{"name":"Lt_Ch1N_Bed","room":"Chambre1_N","x":10.3,"y":14.5,"z":0.7,"type":"POINT","watts":8,"kelvin":2700},{"name":"Lt_Ch2N_Ceil","room":"Chambre2_N","x":15.15,"y":15.3,"z":2.85,"type":"AREA","watts":22,"kelvin":3000},{"name":"Lt_Ch2N_Bed","room":"Chambre2_N","x":16.35,"y":14.5,"z":0.7,"type":"POINT","watts":8,"kelvin":2700},{"name":"Lt_DresN_Spot","room":"Dressing_N","x":12.55,"y":10.35,"z":2.85,"type":"AREA","watts":20,"kelvin":4000},{"name":"Lt_SdbN_Main","room":"SDB_N","x":14.87,"y":10.34,"z":2.85,"type":"AREA","watts":18,"kelvin":4000},{"name":"Lt_SdbN_Mirror","room":"SDB_N","x":15.4,"y":10.45,"z":1.8,"type":"AREA","watts":12,"kelvin":3000},{"name":"Lt_SuiN_Ceil","room":"Suite_N","x":19.15,"y":13.95,"z":2.85,"type":"AREA","watts":26,"kelvin":3000},{"name":"Lt_SuiN_Bed","room":"Suite_N","x":20.45,"y":13.1,"z":0.7,"type":"POINT","watts":8,"kelvin":2700},{"name":"Lt_SSdbN_Main","room":"SuiteSDB_N","x":16.56,"y":10.89,"z":2.85,"type":"AREA","watts":16,"kelvin":4000},{"name":"Lt_CuiS_Main","room":"Cuisine_S","x":3.2,"y":2.72,"z":2.85,"type":"AREA","watts":28,"kelvin":4000},{"name":"Lt_CuiS_Task","room":"Cuisine_S","x":1.7,"y":2.72,"z":2.2,"type":"AREA","watts":18,"kelvin":4000},{"name":"Lt_SalS_Ceil","room":"Salon_S","x":7.45,"y":4.0,"z":2.85,"type":"AREA","watts":35,"kelvin":3000},{"name":"Lt_SalS_Lamp","room":"Salon_S","x":6.1,"y":2.5,"z":1.55,"type":"POINT","watts":12,"kelvin":2700},{"name":"Lt_SamS_Pend","room":"SAM_S","x":7.45,"y":7.58,"z":2.25,"type":"AREA","watts":30,"kelvin":2700},{"name":"Lt_Ch1S_Ceil","room":"Chambre1_S","x":11.5,"y":2.5,"z":2.85,"type":"AREA","watts":22,"kelvin":3000},{"name":"Lt_Ch1S_Bed","room":"Chambre1_S","x":10.3,"y":3.3,"z":0.7,"type":"POINT","watts":8,"kelvin":2700},{"name":"Lt_Ch2S_Ceil","room":"Chambre2_S","x":15.15,"y":2.5,"z":2.85,"type":"AREA","watts":22,"kelvin":3000},{"name":"Lt_Ch2S_Bed","room":"Chambre2_S","x":16.35,"y":3.3,"z":0.7,"type":"POINT","watts":8,"kelvin":2700},{"name":"Lt_DresS_Spot","room":"Dressing_S","x":12.55,"y":7.46,"z":2.85,"type":"AREA","watts":20,"kelvin":4000},{"name":"Lt_SdbS_Main","room":"SDB_S","x":14.87,"y":7.46,"z":2.85,"type":"AREA","watts":18,"kelvin":4000},{"name":"Lt_SdbS_Mirror","room":"SDB_S","x":15.4,"y":7.35,"z":1.8,"type":"AREA","watts":12,"kelvin":3000},{"name":"Lt_SuiS_Ceil","room":"Suite_S","x":19.15,"y":3.85,"z":2.85,"type":"AREA","watts":26,"kelvin":3000},{"name":"Lt_SuiS_Bed","room":"Suite_S","x":20.45,"y":4.7,"z":0.7,"type":"POINT","watts":8,"kelvin":2700},{"name":"Lt_SSdbS_Main","room":"SuiteSDB_S","x":16.56,"y":6.91,"z":2.85,"type":"AREA","watts":16,"kelvin":4000}]};
   const CX = HOUSE.envelope.width_x / 2;
   const CZ = HOUSE.envelope.depth_y / 2;
   const toWorld = (x, y) => ({ x: x - CX, z: -(y - CZ) });
 
   const container = document.getElementById("viewport");
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  let hdEnabled = true;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -124,7 +133,9 @@
   scene.background = new THREE.Color(0x161d29);
   scene.fog = new THREE.Fog(0x161d29, 48, 130);
 
-  const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.08, 220);
+  const BASE_FOV = 56;
+  let opticalZoom = 1.0;
+  const camera = new THREE.PerspectiveCamera(BASE_FOV, window.innerWidth / window.innerHeight, 0.05, 220);
 
   // Default Night / Evening Rig (so furniture colors, rugs & bedside lamps pop clearly)
   const hemiLight = new THREE.HemisphereLight(0xd6e4ff, 0x5c4d3e, 0.32);
@@ -453,13 +464,17 @@
   const stairsEntry = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.35, 0.18), siteMats.darkOpen);
   stairsEntry.position.set(0.0, groundY + 1.18, 10.86);
   siteGroup.add(stairsEntry);
-  // Exterior ground-floor landing & wide approach steps connecting dirt road to the house Escalier entrance
-  for (let s = 0; s < 3; s++) {
-    const step = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.16, 0.42), siteMats.concrete);
-    step.position.set(0.0, groundY + 0.08 + s * 0.16, 12.15 - s * 0.42);
+  // Exterior ground-to-base concrete steps flanking the dirt-road stairwell entrance (visible outside!)
+  for (let s = 0; s < 4; s++) {
+    const step = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.16, 0.38), siteMats.concrete);
+    step.position.set(0.0, groundY + 0.08 + s * 0.16, 12.35 - s * 0.38);
     step.castShadow = true; step.receiveShadow = true;
     siteGroup.add(step);
   }
+  // Open stairwell exterior glazing accent on dirt-road bump-out so the 3D stairs are visible from outside too
+  const stairGlass = new THREE.Mesh(new THREE.BoxGeometry(1.75, 2.85, 0.08), new THREE.MeshStandardMaterial({ color: 0xc2e2f6, transparent: true, opacity: 0.32, roughness: 0.08, metalness: 0.35 }));
+  stairGlass.position.set(0.0, groundY + 2.35, 10.84);
+  siteGroup.add(stairGlass);
   // Low concrete retaining plinth border at the P1 front base of the right wing
   const rightLowPlinth = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.58, 9.8), siteMats.concrete);
   rightLowPlinth.position.set(-9.65, groundY + 0.29, -5.2);
@@ -644,7 +659,15 @@
     if (/Terrasse|Loggia/.test(name)) m = mats.floorTerr;
     if (/Courette/.test(name)) m = mats.floorTile;
     if (/Sechoir/.test(name)) m = mats.floorTerr;
-    addBox(houseGroup, w, 0.04, d, c.x, -0.005, c.z, m, false);
+    if (name === "Stairwell") {
+      // Leave stairwell shaft open so the 3D staircase going down to ground (-3.85 m) is fully visible!
+      const land = toWorld(4.42, 8.92);
+      addBox(houseGroup, 1.45, 0.06, d, land.x, -0.015, land.z, m, false);
+      const westWalk = toWorld(0.42, 8.92);
+      addBox(houseGroup, 0.56, 0.06, 0.90, westWalk.x, -0.015, westWalk.z, m, false);
+    } else {
+      addBox(houseGroup, w, 0.04, d, c.x, -0.005, c.z, m, false);
+    }
 
     // Ceilings only over enclosed interior rooms
     if (!/Terrasse|Loggia|Courette/.test(name)) {
@@ -964,6 +987,92 @@
   });
 
   // --- EXTRA LIVED-IN DECORATION (both North & South apartments!) ---
+  // --- Modern Tunisian wall decor helpers (fluted wood slats, brass mirrors, sconces, ceramic wall plates, zellige tile art) ---
+  const tunBrassMat = new THREE.MeshStandardMaterial({ color: 0xc9a255, roughness: 0.28, metalness: 0.85 });
+  const tunMirrorMat = new THREE.MeshStandardMaterial({ color: 0xdce6f0, roughness: 0.08, metalness: 0.92 });
+  const tunSconceBulbMat = new THREE.MeshStandardMaterial({ color: 0xffe4b3, emissive: 0xffc66e, emissiveIntensity: 1.15, roughness: 0.25 });
+
+  function makeZelligeTex() {
+    const c = document.createElement("canvas"); c.width = 256; c.height = 128;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#f4efe6"; ctx.fillRect(0, 0, 256, 128);
+    const cols = ["#2c5d8a", "#5f7f73", "#c87958", "#e2c799", "#244769"];
+    for (let gx = 0; gx < 8; gx++) {
+      for (let gy = 0; gy < 4; gy++) {
+        const cx = gx * 32 + 16, cy = gy * 32 + 16;
+        ctx.fillStyle = cols[(gx + gy * 2) % cols.length];
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 12); ctx.lineTo(cx + 12, cy);
+        ctx.lineTo(cx, cy + 12); ctx.lineTo(cx - 12, cy);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#f7f3ec";
+        ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+  const tunZelligeMat = new THREE.MeshStandardMaterial({ map: makeZelligeTex(), roughness: 0.35, metalness: 0.08 });
+
+  function addWoodSlatPanel(x, y, width, height, baseY, rotY, slats = 14) {
+    const c = toWorld(x, y);
+    const g = new THREE.Group(); g.position.set(c.x, baseY + height / 2, c.z); g.rotation.y = rotY;
+    // Dark acoustic felt backing
+    addBox(g, width, height, 0.02, 0, 0, 0, mats.aluFrame, false);
+    const gap = width / slats;
+    for (let i = 0; i < slats; i++) {
+      const sx = -width / 2 + gap * (i + 0.5);
+      addBox(g, gap * 0.58, height, 0.04, sx, 0, 0.022, mats.walnut, false);
+    }
+    houseGroup.add(g);
+  }
+
+  function addBrassMirror(x, y, z, radius, rotY) {
+    const c = toWorld(x, y);
+    const g = new THREE.Group(); g.position.set(c.x, z, c.z); g.rotation.y = rotY;
+    const frame = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.028, 12, 32), tunBrassMat);
+    g.add(frame);
+    const glass = new THREE.Mesh(new THREE.CircleGeometry(radius - 0.015, 32), tunMirrorMat);
+    glass.position.z = 0.008; g.add(glass);
+    houseGroup.add(g);
+  }
+
+  function addWallSconce(x, y, z, rotY) {
+    const c = toWorld(x, y);
+    const g = new THREE.Group(); g.position.set(c.x, z, c.z); g.rotation.y = rotY;
+    addBox(g, 0.08, 0.22, 0.04, 0, 0, 0, tunBrassMat, false);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 12), tunSconceBulbMat);
+    bulb.position.set(0, 0.02, 0.065); g.add(bulb);
+    houseGroup.add(g);
+  }
+
+  function addWallPlates(x, y, z, rotY) {
+    const c = toWorld(x, y);
+    const g = new THREE.Group(); g.position.set(c.x, z, c.z); g.rotation.y = rotY;
+    const specs = [
+      { ox: -0.22, oy: 0.14, r: 0.15, col: 0xd4b483 }, // halfa seagrass
+      { ox:  0.14, oy: 0.05, r: 0.18, col: 0x2c5d8a }, // Sidi Bou Said cobalt
+      { ox: -0.05, oy: -0.20, r: 0.13, col: 0xb86245 } // Nabeul terracotta
+    ];
+    specs.forEach(s => {
+      const m = new THREE.Mesh(
+        new THREE.CylinderGeometry(s.r, s.r * 0.72, 0.035, 20),
+        new THREE.MeshStandardMaterial({ color: s.col, roughness: 0.55 })
+      );
+      m.rotation.x = Math.PI / 2; m.position.set(s.ox, s.oy, 0.02); g.add(m);
+    });
+    houseGroup.add(g);
+  }
+
+  function addZelligePanel(x, y, z, w, h, rotY) {
+    const c = toWorld(x, y);
+    const g = new THREE.Group(); g.position.set(c.x, z, c.z); g.rotation.y = rotY;
+    addBox(g, w + 0.06, h + 0.06, 0.03, 0, 0, 0, tunBrassMat, false);
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(w, h), tunZelligeMat);
+    panel.position.z = 0.022; g.add(panel);
+    houseGroup.add(g);
+  }
+
   const addAptDecor = (sign) => {
     const mirrorY = y => sign > 0 ? y : (HOUSE.envelope.depth_y - y);
 
@@ -979,17 +1088,16 @@
     addRug(7.65, mirrorY(14.05), 3.10, 2.50, mats.rugSalon);
     addFloorLamp(6.05, mirrorY(15.40));
     addPlant(8.95, mirrorY(15.35), 1.15);
-    addPlant(8.95, mirrorY(12.20), 0.95);
     const tvPos = toWorld(9.18, mirrorY(13.80));
     addBox(houseGroup, 0.38, 0.46, 1.65, tvPos.x, 0.25, tvPos.z, mats.walnut);
     addBox(houseGroup, 0.06, 0.85, 1.45, tvPos.x + 0.10, 1.32, tvPos.z, mats.tvScreen);
     addWallArt(5.55, mirrorY(14.30), 1.55, 1.25, 0.82, Math.PI / 2, "#c97b5d", "#2c3e50", "#e6c158");
 
-    // 3. Dining Room: 6 upholstered chairs mathematically facing INWARD toward the dining table!
-    const tableY = mirrorY(10.22);
+    // 3. Dining Room: 6 upholstered chairs tucked in the corner facing INWARD toward the dining table
+    const tableX = 8.22, tableY = mirrorY(9.88);
     for (const dx of [-0.62, 0.0, 0.62]) {
-      addChairFacing(7.75 + dx, mirrorY(10.90), 7.75 + dx, tableY);
-      addChairFacing(7.75 + dx, mirrorY(9.54),  7.75 + dx, tableY);
+      addChairFacing(tableX + dx, mirrorY(10.56), tableX + dx, tableY);
+      addChairFacing(tableX + dx, mirrorY(9.20),  tableX + dx, tableY);
     }
 
     // 3b. Salon Balcony (Loggia) — unmistakable slatted teak deck, rug, bistro set, planters!
@@ -999,7 +1107,7 @@
     addChairFacing(8.18, mirrorY(16.82), 7.45, mirrorY(16.82), true);
     addPlant(5.90, mirrorY(17.05), 0.95);
     addPlant(9.00, mirrorY(17.05), 0.95);
-    addWallArt(7.45, mirrorY(9.08), 1.55, 1.40, 0.85, sign > 0 ? 0 : Math.PI, "#6f8075", "#d8cfc0", "#b56a4a");
+    addWallArt(8.22, mirrorY(9.08), 1.55, 1.40, 0.85, sign > 0 ? 0 : Math.PI, "#6f8075", "#d8cfc0", "#b56a4a");
 
     // 4. Chambre 1 & 2: centered woven rugs, walnut table de nuit + glowing night lamps, framed headboard art
     addRug(11.00, mirrorY(15.40), 2.50, 2.30, mats.rugBed);
@@ -1030,17 +1138,89 @@
     // 6. Bathrooms: toilets aligned flush to walls per Esquisse 1ér.pdf
     addToilet(15.32, mirrorY(9.36), sign > 0 ? 180 : 0);
     addToilet(17.28, mirrorY(10.44), sign > 0 ? 180 : 0);
+
+    // 7. Modern Tunisian wall decor (fluted walnut slats, brass mirrors, warm sconces, Nabeul/seagrass wall plates, zellige tile accent)
+    const wallDir = sign > 0 ? 0 : Math.PI;
+    // Salon TV wall: fluted walnut slat feature panel + flanking brass sconces
+    addWoodSlatPanel(9.33, mirrorY(13.80), 2.30, 1.98, 0.04, -Math.PI / 2, 16);
+    addWallSconce(9.28, mirrorY(12.42), 1.48, -Math.PI / 2);
+    addWallSconce(9.28, mirrorY(15.18), 1.48, -Math.PI / 2);
+    // Salon handcrafted Tunisian woven & cobalt/terracotta plate trio
+    addWallPlates(5.58, mirrorY(12.75), 1.52, Math.PI / 2);
+    // SAM / Dining wall: round brass mirror + flanking warm sconces + framed Sidi Bou Said blue/white art
+    addBrassMirror(6.25, mirrorY(9.08), 1.52, 0.38, wallDir);
+    addWallSconce(7.25, mirrorY(9.08), 1.55, wallDir);
+    addWallSconce(9.15, mirrorY(9.08), 1.55, wallDir);
+    addWallArt(5.58, mirrorY(10.22), 1.52, 0.90, 0.72, Math.PI / 2, "#2c5d8a", "#f4efe6", "#c87958");
+    // Chambre 1 & 2: warm minimalist brass mirrors & olive/terracotta prints
+    addWallArt(13.18, mirrorY(14.35), 1.50, 0.85, 0.68, -Math.PI / 2, "#6a7b63", "#f0e7d8", "#b56a4a");
+    addBrassMirror(11.50, mirrorY(13.24), 1.48, 0.32, wallDir);
+    addWallArt(13.48, mirrorY(14.35), 1.50, 0.85, 0.68, Math.PI / 2, "#2c5d8a", "#e8dfd1", "#d4af37");
+    // Suite: fluted walnut headboard feature wall + flanking brass sconces + opposite wall art
+    addWoodSlatPanel(20.96, mirrorY(14.10), 2.40, 1.98, 0.04, -Math.PI / 2, 16);
+    addWallSconce(20.90, mirrorY(12.68), 1.45, -Math.PI / 2);
+    addWallSconce(20.90, mirrorY(15.52), 1.45, -Math.PI / 2);
+    addWallArt(17.08, mirrorY(14.10), 1.52, 1.15, 0.82, Math.PI / 2, "#c87958", "#f3ede2", "#4b6b59");
+    // Cuisine: subtle geometric Tunisian zellige tile accent feature above backsplash
+    addZelligePanel(1.36, mirrorY(15.14), 1.38, 1.35, 0.62, Math.PI / 2);
   };
   addAptDecor(1);   // North apartment
   addAptDecor(-1);  // South apartment
 
-  // Recessed dark-slate stone floor pads for the two 95 x 145 light shafts (between SDB & Courette)
-  for (const [sx, sy, sw, sd] of [
-    [16.72, 9.48, 1.36, 0.92], // North 95x145 light shaft
-    [16.72, 8.32, 1.36, 0.92], // South 95x145 light shaft
+  // Helper: 3D walk-in shower (porcelain tray, chrome drain, rain showerhead column, glass screen)
+  function addWalkInShower(cx, cy, w, d, wallSide) {
+    const p = toWorld(cx, cy);
+    const g = new THREE.Group();
+    g.position.set(p.x, 0.02, p.z);
+    // Porcelain shower tray + recessed dark chrome square drain
+    addBox(g, w, 0.06, d, 0, 0.03, 0, mats.ceramic, false);
+    addBox(g, 0.14, 0.02, 0.14, 0, 0.062, 0, mats.aluFrame, false);
+    // Vertical brushed-steel shower riser column + horizontal arm + overhead rain showerhead
+    const ox = wallSide === "W" ? (-w / 2 + 0.08) : (wallSide === "E" ? (w / 2 - 0.08) : 0);
+    const oz = wallSide === "N" ? (-d / 2 + 0.08) : (wallSide === "S" ? (d / 2 - 0.08) : 0);
+    addBox(g, 0.045, 2.05, 0.045, ox, 1.05, oz, mats.steel);
+    const armX = wallSide === "W" ? ox + 0.18 : (wallSide === "E" ? ox - 0.18 : ox);
+    const armZ = wallSide === "N" ? oz + 0.18 : (wallSide === "S" ? oz - 0.18 : oz);
+    addBox(g, wallSide === "W" || wallSide === "E" ? 0.36 : 0.04, 0.04, wallSide === "N" || wallSide === "S" ? 0.36 : 0.04, (ox + armX) / 2, 2.05, (oz + armZ) / 2, mats.steel);
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.025, 16), mats.steel);
+    head.position.set(armX, 2.02, armZ); g.add(track(head, mats.steel));
+    // Mixer valve bar
+    addBox(g, wallSide === "W" || wallSide === "E" ? 0.06 : 0.24, 0.06, wallSide === "N" || wallSide === "S" ? 0.06 : 0.24, ox, 1.05, oz, mats.steel);
+    houseGroup.add(g);
+  }
+
+  // 95 x 145 walk-in showers integrated directly into SDB_N & SDB_S (wall removed at x=15.95!)
+  // Showerhead + riser column mounted realistically on the solid central side wall (EW-PARTY-MAIN, y=8.90)
+  addWalkInShower(16.72, 9.48, 1.38, 0.96, "S");
+  addWalkInShower(16.72, 8.32, 1.38, 0.96, "N");
+
+  // Frameless glass shower screen moved from beside the toilet into the removed wall opening (x = 15.95)
+  // Leaves a clean walk-in gap on the outer edge for realistic entry!
+  for (const [gx, gy, gl] of [
+    [15.95, 9.32, 0.68], // SDB_N walk-in glass panel (entry gap at y = 9.66..10.05)
+    [15.95, 8.48, 0.68], // SDB_S walk-in glass panel (entry gap at y = 7.75..8.14)
   ]) {
-    const sp = toWorld(sx, sy);
-    addBox(houseGroup, sw, 0.04, sd, sp.x, 0.02, sp.z, mats.shaftStone, false);
+    const gp = toWorld(gx, gy);
+    const pane = new THREE.Mesh(new THREE.BoxGeometry(0.03, 2.05, gl), mats.glass);
+    pane.position.set(gp.x, 1.04, gp.z);
+    houseGroup.add(pane);
+    // Slim dark-aluminium vertical wall channel & top stabilizer bar
+    addBox(houseGroup, 0.045, 2.05, 0.04, gp.x, 1.04, gp.z + (gy > 8.9 ? gl / 2 : -gl / 2), mats.aluFrame, false);
+    addBox(houseGroup, 0.045, 0.03, gl + 0.02, gp.x, 2.07, gp.z, mats.aluFrame, false);
+  }
+
+  // 4 Aluminium-framed frosted windows opening into Courette (replacing the 4 old Courette doors!)
+  for (const [wx, wy, ww] of [
+    [18.65, 10.58, 0.72], // SuiteSDB_N -> Courette_N window
+    [17.50,  9.48, 0.70], // 95x145 Shower_N -> Courette_N window
+    [17.50,  8.36, 0.70], // 95x145 Shower_S -> Courette_S window
+    [18.65,  7.26, 0.72], // SuiteSDB_S -> Courette_S window
+  ]) {
+    const wp = toWorld(wx, wy);
+    // Low masonry sill wall underneath window (height 1.25 m)
+    addBox(houseGroup, 0.24, 1.25, ww, wp.x, 0.625, wp.z, mats.wallInt);
+    // Glazed aluminium window above sill (1.25 m .. 2.15 m)
+    addWindowUnit(wx, wy, ww, 0.90, 1.25, Math.PI / 2);
   }
 
   // --- RESEARCHED ROOM-BY-ROOM ESSENTIALS (Kitchen, Salon, SAM, Bedrooms, Dressing, SDB, Balconies) ---
@@ -1184,11 +1364,9 @@
   [1, -1].forEach(sign => {
     const my = y => sign > 0 ? y : (HOUSE.envelope.depth_y - y);
     // Walk-in shower tray, floor drain & frameless glass screen at Courette end of SuiteSDB
-    const st = toWorld(18.18, my(10.90));
-    addBox(houseGroup, 0.72, 0.04, 1.20, st.x, 0.03, st.z, mats.ceramic, false);
-    addBox(houseGroup, 0.12, 0.015, 0.12, st.x, 0.055, st.z, mats.steel, false);
-    const gl = toWorld(17.80, my(11.12));
-    const glassPanel = new THREE.Mesh(new THREE.BoxGeometry(0.03, 2.05, 0.78), mats.glass);
+    addWalkInShower(18.18, my(10.88), 0.78, 1.28, sign > 0 ? "N" : "S");
+    const gl = toWorld(17.78, my(11.12));
+    const glassPanel = new THREE.Mesh(new THREE.BoxGeometry(0.03, 2.05, 0.80), mats.glass);
     glassPanel.position.set(gl.x, 1.04, gl.z);
     houseGroup.add(glassPanel);
     // Porcelain sink basin + chrome faucet on SuiteSDB vanity & main SDB vanity (brightens dark quartz from above)
@@ -1200,33 +1378,24 @@
     addBox(houseGroup, 0.04, 0.14, 0.04, vm.x + 0.10, 0.97, vm.z, mats.steel, false);
   });
 
-  // --- Two separate private Courette courtyards (Courette_N & Courette_S), divided by EW-COUR-DIV ---
+  // --- Bathroom windows between WC & Séchoir (static sill + aluminium window, NOT stretched by wallMeshes) ---
+  [
+    { y1: 11.39, y2: 11.98 }, // North WC <-> Séchoir (WV79..WV80)
+    { y1: 5.81,  y2: 6.38  }  // South WC <-> Séchoir (WV77..WV78)
+  ].forEach(g => {
+    const yc = (g.y1 + g.y2) / 2, w = g.y2 - g.y1;
+    const pW = toWorld(2.51, yc);
+    addBox(houseGroup, 0.27, 1.25, w, pW.x, 0.625, pW.z, mats.wall);
+    addWindowUnit(2.51, yc, w, 0.90, 1.25, Math.PI / 2);
+  });
+
+  // --- Two separate private Courette courtyards (plants ONLY, no furniture/decor!) ---
   [1, -1].forEach(sign => {
     const cy = y => sign > 0 ? y : (HOUSE.envelope.depth_y - y);
-    // Woven outdoor rug centered in each private courette
-    addRug(19.90, cy(10.02), 1.75, 1.55, mats.rugOutdoor);
-    // Bistro coffee table & outdoor chair facing the courtyard
-    addBistroTable(19.72, cy(10.05));
-    addChairFacing(20.42, cy(10.05), 19.72, cy(10.05), true);
-    // Walnut slatted garden bench tucked cleanly against the central dividing wall (y = 8.9)
-    const bp = toWorld(19.75, cy(9.28));
-    addBox(houseGroup, 1.25, 0.06, 0.42, bp.x, 0.44, bp.z, mats.oak);
-    addBox(houseGroup, 1.25, 0.34, 0.05, bp.x, 0.63, bp.z + sign * 0.18, mats.walnut);
-    addBox(houseGroup, 0.06, 0.42, 0.38, bp.x - 0.56, 0.21, bp.z, mats.aluFrame);
-    addBox(houseGroup, 0.06, 0.42, 0.38, bp.x + 0.56, 0.21, bp.z, mats.aluFrame);
-    // Decorative terracotta & olive/ficus potted plants in both corners
-    addPlant(20.68, cy(10.72), 1.15);
-    addPlant(19.05, cy(10.72), 0.90);
-    // Floor drain + warm glowing wall sconce lantern for night ambiance
-    const dp = toWorld(18.98, cy(9.85));
-    addBox(houseGroup, 0.20, 0.02, 0.20, dp.x, 0.03, dp.z, mats.aluFrame, false);
-    const sp = toWorld(18.78, cy(10.18));
-    const sconce = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.08, 0.08, 0.22, 12),
-      new THREE.MeshStandardMaterial({ color: 0xffe4b5, emissive: 0xffaa44, emissiveIntensity: 1.0, roughness: 0.4 })
-    );
-    sconce.position.set(sp.x, 1.65, sp.z);
-    houseGroup.add(sconce);
+    addPlant(20.68, cy(10.68), 1.18);
+    addPlant(19.25, cy(10.68), 0.92);
+    addPlant(20.65, cy(9.35),  1.05);
+    addPlant(19.05, cy(9.35),  0.88);
   });
 
   // --- Séchoir (2.35 x 1.75 m laundry balcony) & WC (1.70 x 1.15 m guest toilet) ---
@@ -1302,11 +1471,57 @@
     houseGroup.add(wcPuck);
   });
 
-  // Concrete Stairwell steps (West center)
-  for (let i = 0; i < 10; i++) {
-    const sx = 1.0 + i * 0.30;
-    const p = toWorld(sx, 8.92);
-    addBox(houseGroup, 0.28, 0.16 * (i + 1), 1.30, p.x, 0.08 * (i + 1), p.z, mats.floorTerr);
+  // True 3D Two-Flight Staircase rising from GROUND LEVEL (y = -3.85 m) up to 1ER ETAGE BASE LEVEL (y = 0.0 m)!
+  // Exact match to Esquisse 1ér.pdf stairwell (x = 0.14..5.14, y = 7.21..10.63)
+  const stairRiseTotal = 3.85;
+  const nSteps = 12;
+  const stepRise = stairRiseTotal / (nSteps * 2); // ~0.160 m per riser
+  const stepRun = 0.26;
+  const flightW = 1.22;
+
+  // Lower Flight (Ground y = -3.85 -> Mid-landing y = -1.925), climbing Eastward along South side (y = 8.15)
+  for (let i = 0; i < nSteps; i++) {
+    const sx = 0.58 + i * stepRun;
+    const syTop = -stairRiseTotal + (i + 1) * stepRise;
+    const p = toWorld(sx, 8.15);
+    addBox(houseGroup, stepRun + 0.02, stepRise, flightW, p.x, syTop - stepRise / 2, p.z, mats.floorTerr);
+    // Crisp dark riser nose strip for depth & readability from above
+    addBox(houseGroup, 0.03, 0.025, flightW, p.x - stepRun / 2, syTop - 0.01, p.z, mats.aluFrame, false);
+  }
+
+  // Mid-Landing Slab at y = -1.925 connecting Flight 1 & Flight 2 cleanly across the stairwell
+  const midLand = toWorld(4.32, 8.92);
+  addBox(houseGroup, 1.32, 0.16, 2.95, midLand.x, -stairRiseTotal / 2 - 0.08, midLand.z, mats.floorTile);
+
+  // Upper Flight (Mid-landing y = -1.925 -> 1er étage base y = 0.0), climbing Westward along North side (y = 9.69)
+  for (let i = 0; i < nSteps; i++) {
+    const sx = 3.55 - i * stepRun;
+    const syTop = -stairRiseTotal / 2 + (i + 1) * stepRise;
+    const p = toWorld(sx, 9.69);
+    addBox(houseGroup, stepRun + 0.02, stepRise, flightW, p.x, syTop - stepRise / 2, p.z, mats.floorTerr);
+    addBox(houseGroup, 0.03, 0.025, flightW, p.x + stepRun / 2, syTop - 0.01, p.z, mats.aluFrame, false);
+  }
+
+  // Central Stairwell Handrail / Balustrade Posts & Guardrail (anthracite steel)
+  const railP1 = toWorld(2.10, 8.92);
+  const railDiag1 = new THREE.Mesh(new THREE.BoxGeometry(3.28, 0.05, 0.05), mats.aluFrame);
+  railDiag1.position.set(railP1.x, -stairRiseTotal * 0.75 + 0.90, railP1.z + 0.56);
+  railDiag1.rotation.z = Math.atan2(stairRiseTotal / 2, nSteps * stepRun);
+  houseGroup.add(track(railDiag1, mats.aluFrame));
+
+  const railDiag2 = new THREE.Mesh(new THREE.BoxGeometry(3.28, 0.05, 0.05), mats.aluFrame);
+  railDiag2.position.set(railP1.x, -stairRiseTotal * 0.25 + 0.90, railP1.z - 0.56);
+  railDiag2.rotation.z = -Math.atan2(stairRiseTotal / 2, nSteps * stepRun);
+  houseGroup.add(track(railDiag2, mats.aluFrame));
+
+  // Top safety guardrail bordering the open stairwell drop at y = 0.0
+  const topGuard = toWorld(3.70, 8.15);
+  addBox(houseGroup, 0.05, 0.92, 1.25, topGuard.x, 0.46, topGuard.z, mats.aluFrame);
+  const sideGuard = toWorld(2.10, 8.92);
+  addBox(houseGroup, 3.15, 0.05, 0.05, sideGuard.x, 0.92, sideGuard.z - 0.02, mats.aluFrame);
+  for (const gx of [0.60, 1.65, 2.70, 3.70]) {
+    const gp = toWorld(gx, 8.92);
+    addBox(houseGroup, 0.05, 0.92, 0.05, gp.x, 0.46, gp.z - 0.02, mats.aluFrame);
   }
 
   // Interactive Animated Doors (18 audited doors)
@@ -1429,7 +1644,7 @@
     if (mode === "orbit") {
       camera.position.set(
         orbitTarget.x + orbitDist * Math.cos(orbitPitch) * Math.sin(orbitYaw),
-        Math.max(1.2, orbitTarget.y + orbitDist * Math.sin(orbitPitch)),
+        Math.max(0.4, orbitTarget.y + orbitDist * Math.sin(orbitPitch)),
         orbitTarget.z + orbitDist * Math.cos(orbitPitch) * Math.cos(orbitYaw)
       );
       camera.lookAt(orbitTarget);
@@ -1457,7 +1672,7 @@
       showToast("<b>WASD / Arrows</b> to walk · Drag to look · Click any door · Press <b>Tab</b> for lights");
     } else {
       wallCutHeight = parseFloat(document.getElementById("rngCut").value);
-      showToast("Drag to orbit · Scroll to zoom · Click any door · Press <b>Tab</b> for lights");
+      showToast("Drag to orbit · Right/Shift-drag to pan · Scroll to zoom · Click any door · <b>Tab</b> for lights");
     }
     updateWallHeight(wallCutHeight);
     applyCamera();
@@ -1478,11 +1693,16 @@
   houseGroup.scale.y = 0.01;
 
   // Pointer & keyboard controls
-  let dragging = false, moved = false, lastX = 0, lastY = 0;
+  let dragging = false, panning = false, moved = false, lastX = 0, lastY = 0;
   const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
-  renderer.domElement.addEventListener("pointerdown", e => { dragging = true; moved = false; lastX = e.clientX; lastY = e.clientY; });
+  renderer.domElement.addEventListener("contextmenu", e => e.preventDefault());
+  renderer.domElement.addEventListener("pointerdown", e => {
+    dragging = true;
+    panning = (e.button === 2 || e.button === 1 || e.shiftKey);
+    moved = false; lastX = e.clientX; lastY = e.clientY;
+  });
   window.addEventListener("pointerup", e => {
-    if (dragging && !moved) {
+    if (dragging && !moved && !panning) {
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -1494,7 +1714,7 @@
         showToast(`Door <b>${d.id}</b> (${d.room}) ${d.targetOpen ? "opened" : "closed"}`);
       }
     }
-    dragging = false;
+    dragging = false; panning = false;
   });
   window.addEventListener("pointermove", e => {
     if (!dragging) return;
@@ -1502,8 +1722,16 @@
     if (Math.hypot(dx, dy) > 2) moved = true;
     lastX = e.clientX; lastY = e.clientY;
     if (mode === "orbit") {
-      orbitYaw -= dx * 0.007;
-      orbitPitch = Math.max(0.14, Math.min(1.48, orbitPitch + dy * 0.006));
+      if (panning) {
+        const panScale = Math.max(0.015, orbitDist * 0.0018);
+        const rx = Math.cos(orbitYaw), rz = -Math.sin(orbitYaw);
+        const fx = -Math.sin(orbitYaw), fz = -Math.cos(orbitYaw);
+        orbitTarget.x += (-dx * rx + dy * fx) * panScale;
+        orbitTarget.z += (-dx * rz + dy * fz) * panScale;
+      } else {
+        orbitYaw -= dx * 0.007;
+        orbitPitch = Math.max(0.03, Math.min(1.56, orbitPitch + dy * 0.006));
+      }
     } else {
       walkYaw -= dx * 0.005;
       walkPitch = Math.max(-1.2, Math.min(1.2, walkPitch - dy * 0.004));
@@ -1518,7 +1746,7 @@
       const dy = e.touches[0].clientY - e.touches[1].clientY;
       const dist = Math.hypot(dx, dy);
       if (lastPinchDist !== null) {
-        orbitDist = Math.max(6.0, Math.min(48.0, orbitDist - (dist - lastPinchDist) * 0.06));
+        orbitDist = Math.max(1.8, Math.min(120.0, orbitDist - (dist - lastPinchDist) * 0.06));
         applyCamera();
       }
       lastPinchDist = dist;
@@ -1527,11 +1755,40 @@
   renderer.domElement.addEventListener("touchend", () => { lastPinchDist = null; }, { passive: true });
 
   renderer.domElement.addEventListener("wheel", e => {
-    if (mode === "orbit") { orbitDist = Math.max(6.0, Math.min(48.0, orbitDist + e.deltaY * 0.02)); applyCamera(); }
+    if (mode === "orbit") { orbitDist = Math.max(1.8, Math.min(120.0, orbitDist + e.deltaY * 0.03)); applyCamera(); }
   }, { passive: true });
+  // True Lossless Optical Zoom (adjusts 3D camera FOV so WebGL re-renders crisp vector detail at full resolution!)
+  const rngZoomEl = document.getElementById("rngZoom");
+  const btnZoomResetEl = document.getElementById("btnZoomReset");
+  const btnHDEl = document.getElementById("btnHD");
+  function setOpticalZoom(z) {
+    opticalZoom = Math.max(1.0, Math.min(8.0, Math.round(z * 10) / 10));
+    const halfRad = THREE.MathUtils.degToRad(BASE_FOV) / 2;
+    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(halfRad) / opticalZoom));
+    camera.updateProjectionMatrix();
+    rngZoomEl.value = opticalZoom.toFixed(1);
+    btnZoomResetEl.textContent = opticalZoom.toFixed(1) + "×";
+  }
+  rngZoomEl.addEventListener("input", e => setOpticalZoom(parseFloat(e.target.value)));
+  document.getElementById("btnZoomIn").addEventListener("click", () => setOpticalZoom(opticalZoom + (opticalZoom >= 3 ? 0.5 : 0.25)));
+  document.getElementById("btnZoomOut").addEventListener("click", () => setOpticalZoom(opticalZoom - (opticalZoom >= 3 ? 0.5 : 0.25)));
+  btnZoomResetEl.addEventListener("click", () => setOpticalZoom(1.0));
+  btnHDEl.addEventListener("click", () => {
+    hdEnabled = !hdEnabled;
+    renderer.setPixelRatio(hdEnabled ? Math.min(window.devicePixelRatio || 1, 3) : 1);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    btnHDEl.classList.toggle("bg-emerald-600/85", hdEnabled);
+    btnHDEl.classList.toggle("hover:bg-emerald-500", hdEnabled);
+    btnHDEl.classList.toggle("bg-slate-700", !hdEnabled);
+    btnHDEl.classList.toggle("hover:bg-slate-600", !hdEnabled);
+  });
+
   window.addEventListener("keydown", e => {
     keys[e.code] = true;
     if (e.code === "Tab") { e.preventDefault(); document.getElementById("lightsPanel").classList.toggle("hidden"); }
+    if (e.key === "+" || e.key === "=") setOpticalZoom(opticalZoom + 0.5);
+    if (e.key === "-" || e.key === "_") setOpticalZoom(opticalZoom - 0.5);
+    if (e.key === "0") setOpticalZoom(1.0);
   });
   window.addEventListener("keyup", e => { keys[e.code] = false; });
 
